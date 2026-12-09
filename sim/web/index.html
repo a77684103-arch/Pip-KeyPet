@@ -57,10 +57,13 @@
   .bar > i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 4px; }
   .bar.low > i { background: var(--warn); }
   .val { color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--dim); }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .slider-row output { min-width: 48px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
-<div id="view"><div id="hint">Мышь на экране — палец: свайп по Пипу — меню, двойной тап по пустому месту в меню — к Пипу, свайп вниз в приложении — назад · тяни за корпус — наклон · колесо — зум · боковые кнопки: верхняя — меню / открыть, нижняя — назад / знакомство</div></div>
+<div id="view"><div id="hint">Мышь на экране — палец · тяни за корпус — наклон · колесо — зум · верхняя кнопка: клик — меню, зажать и удерживать — вопрос голосом ИИ Gemini · нижняя — назад</div></div>
 <div id="panel">
   <div class="row">
     <canvas id="preview" width="476" height="476"></canvas>
@@ -88,6 +91,13 @@
   <h2>Стиль</h2>
   <div class="grid two" id="themes"></div>
   <div class="note">Меняет меню и приложения (Пип остаётся прежним). На брелоке — приложение «Стиль» в меню.</div>
+
+  <h2>Глаза Пипа</h2>
+  <div class="grid" id="eyeShapes"></div>
+  <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px" id="eyeColors">
+    <input type="color" id="eyeColorPicker" value="#ffffff" title="Свой цвет глаз" style="width:36px;height:28px;padding:0;border:1px solid #353844;border-radius:6px;background:transparent;cursor:pointer;">
+  </div>
+  <div class="note">Форма и цвет сохраняются и синхронизируются с вкладкой «Настройки».</div>
 
   <h2>iPhone (поддельный)</h2>
   <div class="grid" id="phone">
@@ -119,6 +129,16 @@
     <button id="play">Поиграть</button>
     <button id="auto" class="on">Авто-настроение</button>
   </div>
+  <div class="slider-row">
+    <label for="moodIntervalRange">Смена эмоции</label>
+    <input type="range" id="moodIntervalRange" min="1" max="30" step="1" value="5">
+    <output id="moodIntervalOut">5 сек.</output>
+  </div>
+  <div class="slider-row">
+    <label for="lookIntervalRange">Смена взгляда</label>
+    <input type="range" id="lookIntervalRange" min="1" max="30" step="0.5" value="2">
+    <output id="lookIntervalOut">2 сек.</output>
+  </div>
   <div class="grid" style="margin-top:6px" id="speeds">
     <button data-speed="1" class="on">время ×1</button>
     <button data-speed="60">×60</button>
@@ -146,6 +166,16 @@
     <button id="pwr">Верхняя · меню / открыть</button>
     <button id="boot">Нижняя · назад / знакомство</button>
     <button id="menustyle">Меню: соты</button>
+  </div>
+
+  <h2>Пип AI Агент (Голос + Gemini)</h2>
+  <div class="note" id="voiceState">Зажми верхнюю кнопку на 3D-брелоке (или кнопку ниже) и задай вопрос голосом — Пип ответит вслух!</div>
+  <div class="row" style="margin-top:8px">
+    <button id="pttBtn" class="on" style="flex:1;padding:10px;font-weight:600;">🎙 Зажми и говори</button>
+    <button id="openAi" style="padding:10px 12px;">Чат</button>
+  </div>
+  <div id="voiceLog" style="margin-top:8px;background:#141519;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:140px;overflow-y:auto;font-size:12px;display:flex;flex-direction:column;gap:6px;">
+    <div style="color:var(--dim);">Готов к голосовому вопросу…</div>
   </div>
 
   <h2>Настроение</h2>
@@ -184,8 +214,737 @@ const RU = {
 
 // always the fresh build: the browser happily caches pip.js/pip.wasm across rebuilds
 const bust = '?v=' + Date.now();
-const { default: createPip } = await import('./pip.js' + bust);
-const M = await createPip({ locateFile: p => p + bust });
+function createJsFallbackPip() {
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = S; offCanvas.height = S;
+  const ctx = offCanvas.getContext('2d');
+  const MOODS = [
+    'neutral','happy','sad','angry','surprised','sleepy','asleep','skeptical','curious','love',
+    'dizzy','ouch','annoyed','furious','afraid','nervous','shy','smug','bored','shocked',
+    'puzzled','amazed','cheeky','content','comfy','yes','no','poke','yum','play','pet'
+  ];
+  const VOICES = ['poke','happy','sad','growl','oh','love','purr','nom','yawn','dizzy','hm','alarm'];
+  const strs = new Map();
+  let nextPtr = 1;
+  const allocStr = s => { const id = nextPtr++; strs.set(id, s); return id; };
+  const st = {
+    mood: 'happy', reaction: '', auto: true, asleep: false, screen: 'pip',
+    food: 0.82, energy: 0.78, fun: 0.74, love: 0.85, walk: 0.65, dayMood: 0.45,
+    tilt: [0, 0], shake: 0, faceDown: false, steps: 0, theme: 1, menuStyle: 0, volume: 0.8
+  };
+  let displayOn = true, tSec = 0, reactLeft = 0, menuIdx = 0;
+  let phoneState = '—', phoneShots = 0, hostState = 'off', hostNexts = 0, hostPrevs = 0, hostClicks = 0, hostScroll = 0;
+  let touchDown = false, touchStart = null, touchLast = null, eyeOffset = [0, 0];
+  let lookOffset = [0, 0], lookTarget = [0, 0], lastLookAt = 0, lastMoodAt = 0;
+  let nextBlinkAt = 2.4, blinkLeft = 0;
+  const AUTO_MOODS = [
+    'happy', 'curious', 'amazed', 'skeptical', 'angry', 'sad',
+    'shy', 'cheeky', 'surprised', 'love', 'smug', 'puzzled', 'bored', 'sleepy'
+  ];
+  const petBuf = new Uint8Array(256);
+  const audioBuf = new Int16Array(2048);
+  let voiceSampleRate = 44100, voicePlaying = null, voicePhase = 0;
+  const MENU_ITEMS = [
+    { id: 'pip', label: 'Пип' },
+    { id: 'clock', label: 'Часы' },
+    { id: 'care', label: 'Забота' },
+    { id: 'ai', label: 'ИИ Gemini' },
+    { id: 'style', label: 'Стиль' }
+  ];
+  function setReact(r, dur = 2.4) { st.reaction = r; reactLeft = dur; }
+  function renderScreen() {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, S, S);
+    const acc = st.theme === 3 ? '#34c759' : '#ff5a1f';
+    const font = st.theme === 3 ? '"Courier New", monospace' : 'system-ui, sans-serif';
+    if (st.screen === 'menu') {
+      ctx.fillStyle = acc;
+      ctx.font = `700 18px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(st.theme === 3 ? 'SYS // MENU' : 'МЕНЮ ПИПА', S / 2, 74);
+      MENU_ITEMS.forEach((item, idx) => {
+        const y = 135 + idx * 58;
+        const active = idx === menuIdx;
+        ctx.fillStyle = active ? acc : '#1b1c21';
+        ctx.beginPath();
+        ctx.roundRect(98, y - 24, S - 196, 46, 14);
+        ctx.fill();
+        ctx.fillStyle = active ? '#000' : '#efede8';
+        ctx.font = `600 20px ${font}`;
+        ctx.fillText(item.label, S / 2, y + 6);
+      });
+      ctx.fillStyle = '#8a8c96';
+      ctx.font = `500 13px ${font}`;
+      ctx.fillText('тап — выбрать · нижняя — назад', S / 2, S - 46);
+      return;
+    }
+    if (st.screen === 'clock') {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      ctx.fillStyle = acc;
+      ctx.font = `600 16px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('ЧАСЫ', S / 2, 105);
+      ctx.fillStyle = '#fff';
+      ctx.font = `700 92px ${font}`;
+      ctx.fillText(`${hh}:${mm}`, S / 2, 255);
+      ctx.fillStyle = '#8a8c96';
+      ctx.font = `500 18px ${font}`;
+      ctx.fillText(now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'short' }), S / 2, 315);
+      return;
+    }
+    if (st.screen === 'care') {
+      ctx.fillStyle = acc;
+      ctx.font = `700 18px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('ЗАБОТА О ПИПЕ', S / 2, 82);
+      const bars = [['Еда', st.food], ['Энергия', st.energy], ['Веселье', st.fun], ['Внимание', st.love]];
+      bars.forEach(([lbl, val], i) => {
+        const y = 145 + i * 62;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#efede8';
+        ctx.font = `600 16px ${font}`;
+        ctx.fillText(lbl, 90, y);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = acc;
+        ctx.fillText(Math.round(val * 100) + '%', S - 90, y);
+        ctx.fillStyle = '#262830';
+        ctx.beginPath(); ctx.roundRect(90, y + 10, S - 180, 12, 6); ctx.fill();
+        ctx.fillStyle = val < 0.25 ? '#ff453a' : acc;
+        ctx.beginPath(); ctx.roundRect(90, y + 10, Math.max(8, (S - 180) * val), 12, 6); ctx.fill();
+      });
+      return;
+    }
+    // Pip face screen (big expressive eyes adapted to every style)
+    const activeMood = st.reaction || st.mood;
+    const blink = !st.asleep && activeMood !== 'asleep' && blinkLeft > 0;
+    const lookX = Math.max(-1, Math.min(1, eyeOffset[0] * 0.65 + lookOffset[0]));
+    const lookY = Math.max(-1, Math.min(1, eyeOffset[1] * 0.65 + lookOffset[1]));
+    const isApproaching = (activeMood === 'curious' || activeMood === 'surprised' || activeMood === 'pet' || activeMood === 'love') && (Math.sin(tSec * 0.8) > 0.4);
+    const zoom = isApproaching ? 1.26 : 1.0;
+    const gx = lookX * 44 * zoom;
+    const gy = lookY * 34 * zoom;
+    const cx = S / 2 + gx * 0.75, cy = S / 2 + gy * 0.7;
+    const customColor = (typeof getEyeStyle === 'function' ? getEyeStyle().color : '#ffffff') || '#ffffff';
+    const customShape = (typeof getEyeStyle === 'function' ? getEyeStyle().shape : 'default') || 'default';
+    const moodColor = activeMood === 'angry' || activeMood === 'furious' || activeMood === 'annoyed' ? '#ff4d42'
+      : activeMood === 'love' ? '#ff5f87'
+      : activeMood === 'sick' || activeMood === 'dizzy' ? '#7fe7a6'
+      : '#ffffff';
+    const color = customColor !== '#ffffff' ? customColor : moodColor;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+
+    function getEmotionProfile(m, isRight) {
+      const p = {
+        kind: 'normal', lidTop: 0, lidTilt: 0, brow: 'none',
+        tear: false, blush: false, sx: 1, sy: 1, pupilScale: 1
+      };
+      if (st.asleep || m === 'asleep') { p.kind = 'arcs_down'; return p; }
+      if (m === 'happy' || m === 'yum' || m === 'play' || m === 'yes') { p.kind = 'arcs_up'; return p; }
+      if (m === 'pet') { p.kind = 'arcs_up'; p.closedEyes = true; return p; }
+      if (m === 'content' || m === 'comfy') { p.kind = 'arcs_up'; p.sy = 0.82; return p; }
+      if (m === 'poke' || m === 'ouch' || m === 'no') { p.kind = 'wince'; return p; }
+      if (m === 'dizzy' || m === 'shocked') { p.kind = 'spiral'; return p; }
+      if (m === 'love') { p.kind = 'hearts'; p.closedEyes = true; return p; }
+      if (m === 'amazed' || m === 'surprised') {
+        p.kind = 'sparkles'; p.sx = 1.08; p.sy = 1.1; p.brow = 'raised'; p.pupilScale = 1.25;
+        return p;
+      }
+      if (m === 'angry' || m === 'furious' || m === 'annoyed') {
+        p.lidTop = m === 'furious' ? 0.38 : 0.28;
+        p.lidTilt = isRight ? -0.36 : 0.36;
+        p.brow = 'angry';
+        p.pupilScale = 0.82;
+        return p;
+      }
+      if (m === 'sad' || m === 'afraid' || m === 'nervous') {
+        p.lidTop = 0.22;
+        p.lidTilt = isRight ? 0.32 : -0.32;
+        p.brow = 'sad';
+        p.tear = (m === 'sad');
+        p.pupilScale = m === 'afraid' ? 0.72 : 1.05;
+        return p;
+      }
+      if (m === 'shy') {
+        p.blush = true; p.brow = 'sad'; p.sx = 0.94; p.sy = 0.96;
+        return p;
+      }
+      if (m === 'skeptical' || m === 'puzzled') {
+        p.lidTop = isRight ? 0.05 : 0.44;
+        p.brow = isRight ? 'raised' : 'none';
+        p.sy = isRight ? 1.05 : 0.88;
+        return p;
+      }
+      if (m === 'curious') {
+        p.sx = isRight ? 1.12 : 0.9;
+        p.sy = isRight ? 1.12 : 0.9;
+        p.brow = isRight ? 'raised' : 'none';
+        return p;
+      }
+      if (m === 'cheeky') {
+        if (isRight) { p.kind = 'wince'; }
+        else { p.lidTop = 0.16; p.brow = 'raised'; }
+        return p;
+      }
+      if (m === 'smug') {
+        p.lidTop = 0.36;
+        p.lidTilt = isRight ? -0.14 : 0.14;
+        p.brow = 'raised';
+        return p;
+      }
+      if (m === 'sleepy' || m === 'bored') {
+        p.lidTop = 0.46;
+        return p;
+      }
+      return p;
+    }
+
+    const drawHeart = (x, y, size) => {
+      ctx.save(); ctx.translate(x, y); ctx.scale(size, size);
+      ctx.beginPath();
+      ctx.moveTo(0, 28);
+      ctx.bezierCurveTo(-40, 4, -40, -30, -15, -30);
+      ctx.bezierCurveTo(-2, -30, 0, -14, 0, -14);
+      ctx.bezierCurveTo(0, -14, 2, -30, 15, -30);
+      ctx.bezierCurveTo(40, -30, 40, 4, 0, 28);
+      ctx.fill(); ctx.restore();
+    };
+
+    const drawStar = (x, y, rOuter, rInner) => {
+      ctx.save(); ctx.translate(x, y);
+      ctx.rotate(Math.sin(tSec * 1.5) * 0.06);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? rOuter : rInner;
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    };
+
+    const drawRetroDots = (ex, ey, isRight, prof) => {
+      const N = 11, cell = 10, gap = 3, step = cell + gap;
+      const total = N * step - gap;
+      const sx = ex - total / 2, sy = ey - total / 2;
+      const px = (c, r, col = color) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.roundRect(sx + c * step, sy + r * step, cell, cell, 3);
+        ctx.fill();
+      };
+
+      if (blink || prof.closedEyes) {
+        if (customShape === 'retro') {
+          for (let c = 1; c < N - 1; c++) px(c, 5);
+        } else if (prof.kind === 'arcs_up') {
+          ctx.strokeStyle = color; ctx.lineWidth = 13; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(ex, ey + 8, 44, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        } else {
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.roundRect(ex - 48, ey - 7, 96, 14, 7); ctx.fill();
+        }
+        if (prof.kind === 'hearts') {
+          ctx.fillStyle = '#ff5f87';
+          drawHeart(ex - 65, ey - 50, 0.42);
+          drawHeart(ex + 65, ey - 45, 0.38);
+        }
+        return;
+      }
+      if (prof.kind === 'arcs_up') {
+        const rows = [
+          '..1111111..',
+          '.111111111.',
+          '111.....111',
+          '11.......11'
+        ];
+        rows.forEach((row, ri) => {
+          for (let c = 0; c < N; c++) if (row[c] === '1') px(c, ri + 3);
+        });
+        return;
+      }
+      if (prof.kind === 'arcs_down') {
+        const rows = [
+          '11.......11',
+          '111.....111',
+          '.111111111.',
+          '..1111111..'
+        ];
+        rows.forEach((row, ri) => {
+          for (let c = 0; c < N; c++) if (row[c] === '1') px(c, ri + 4);
+        });
+        return;
+      }
+      if (prof.kind === 'wince') {
+        const pts = isRight
+          ? [[7,2],[6,2],[5,3],[4,4],[3,5],[4,6],[5,7],[6,8],[7,8],[8,2],[8,8]]
+          : [[3,2],[4,2],[5,3],[6,4],[7,5],[6,6],[5,7],[4,8],[3,8],[2,2],[2,8]];
+        pts.forEach(([c, r]) => px(c, r));
+        return;
+      }
+      if (prof.kind === 'hearts') {
+        const heart = [
+          '.111...111.',
+          '11111.11111',
+          '11111111111',
+          '11111111111',
+          '11111111111',
+          '.111111111.',
+          '..1111111..',
+          '...11111...',
+          '....111....',
+          '.....1.....'
+        ];
+        heart.forEach((row, r) => {
+          for (let c = 0; c < N; c++) if (row[c] === '1') px(c, r + 1);
+        });
+        return;
+      }
+      if (prof.kind === 'spiral') {
+        const sp = [
+          '..1111111..',
+          '.1.......1.',
+          '1..11111..1',
+          '1.1.....1.1',
+          '1.1.111.1.1',
+          '1.1.1.1.1.1',
+          '1.1...1.1.1',
+          '1..111..1.1',
+          '1.......1.1',
+          '.1111111..1'
+        ];
+        const rot = Math.floor(tSec * 6) % 4;
+        for (let r = 0; r < sp.length; r++) {
+          for (let c = 0; c < N; c++) {
+            let rr = r, cc = c;
+            if (rot === 1) { rr = N - 1 - c; cc = r; }
+            if (rot === 2) { rr = 9 - r; cc = N - 1 - c; }
+            if (rot === 3) { rr = c; cc = 9 - r; }
+            if (sp[rr]?.[cc] === '1') px(c, r);
+          }
+        }
+        return;
+      }
+
+      // Main 11x11 circular LED eye with dynamic pupil shifted toward rim + eyelids + tears + blush
+      const pupC = Math.round(5 + lookX * 3.1);
+      const pupR = Math.round(5 + lookY * 2.2);
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const dx = (c - 5) / prof.sx, dy = (r - 5) / prof.sy;
+          if (dx * dx + dy * dy > 29) continue;
+          // Eyelid cutoff (flat or slanted for angry/sad)
+          const normX = (c - 5) / 5;
+          const lidRow = prof.lidTop * N + (prof.lidTilt * 4.5) * normX;
+          if (r < lidRow) continue;
+          // Moving dark 3x3 pupil with tiny catchlight
+          const pdx = c - pupC, pdy = r - pupR;
+          const inPupil = pdx * pdx + pdy * pdy <= (prof.pupilScale > 1.1 ? 3.2 : 2.1);
+          const isSpark = prof.kind === 'sparkles'
+            ? ((c === pupC - 1 && r === pupR - 1) || (c === pupC + 1 && r === pupR + 1))
+            : (c === pupC - 1 && r === pupR - 1);
+          if (inPupil && !isSpark) continue;
+          px(c, r);
+        }
+      }
+      if (prof.brow === 'angry') {
+        for (let i = 0; i < 6; i++) {
+          const c = isRight ? 1 + i : 9 - i;
+          const r = Math.max(0, 1 - Math.floor(i * 0.35));
+          px(c, r);
+        }
+      } else if (prof.brow === 'sad') {
+        for (let i = 0; i < 5; i++) {
+          const c = isRight ? 2 + i : 8 - i;
+          const r = Math.min(2, Math.floor(i * 0.45));
+          px(c, r);
+        }
+      } else if (prof.brow === 'raised') {
+        for (let c = 3; c <= 7; c++) px(c, 0);
+      }
+      if (prof.tear) {
+        const tc = isRight ? 9 : 1;
+        px(tc, 9, '#67d8ff');
+        px(tc, 10, '#67d8ff');
+        px(tc + (isRight ? 1 : -1), 10, '#67d8ff');
+      }
+      if (prof.blush) {
+        for (let b = 0; b < 3; b++) {
+          px(2 + b * 3, 10, '#ff6b94');
+        }
+      }
+    };
+
+    const drawDecorations = (ex, ey, isRight, prof) => {
+      // Eyebrows
+      if (prof.brow === 'angry') {
+        ctx.strokeStyle = color; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (isRight) { ctx.moveTo(ex - 44, ey - 58); ctx.lineTo(ex + 38, ey - 84); }
+        else { ctx.moveTo(ex - 38, ey - 84); ctx.lineTo(ex + 44, ey - 58); }
+        ctx.stroke();
+      } else if (prof.brow === 'sad') {
+        ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (isRight) { ctx.moveTo(ex - 36, ey - 84); ctx.lineTo(ex + 40, ey - 62); }
+        else { ctx.moveTo(ex - 40, ey - 62); ctx.lineTo(ex + 36, ey - 84); }
+        ctx.stroke();
+      } else if (prof.brow === 'raised') {
+        ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(ex, ey - 56, 46, Math.PI * 1.25, Math.PI * 1.75);
+        ctx.stroke();
+      }
+      // Teardrop
+      if (prof.tear) {
+        const tx = ex + (isRight ? 46 : -46), ty = ey + 52;
+        ctx.fillStyle = '#67d8ff';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - 18);
+        ctx.quadraticCurveTo(tx + 16, ty + 6, tx, ty + 18);
+        ctx.quadraticCurveTo(tx - 16, ty + 6, tx, ty - 18);
+        ctx.fill();
+      }
+      // Blush ///
+      if (prof.blush) {
+        ctx.strokeStyle = '#ff6b94'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        for (let i = -1; i <= 1; i++) {
+          const bx = ex + (isRight ? 14 : -14) + i * 16;
+          ctx.beginPath();
+          ctx.moveTo(bx - 5, ey + 72);
+          ctx.lineTo(bx + 5, ey + 56);
+          ctx.stroke();
+        }
+      }
+    };
+
+    const drawLidCut = (ex, ey, w, h, prof) => {
+      if (prof.lidTop <= 0 && prof.lidTilt === 0) return;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(prof.lidTilt);
+      ctx.fillStyle = '#000';
+      const cutY = -h / 2 + h * prof.lidTop;
+      ctx.fillRect(-w, -h, w * 2, cutY + h);
+      ctx.restore();
+    };
+
+    const drawEye = (ex, isRight) => {
+      const ey = cy;
+      const prof = getEmotionProfile(activeMood, isRight);
+
+      if (customShape === 'retro') {
+        drawRetroDots(ex, ey, isRight, prof);
+        return;
+      }
+
+      if (prof.kind === 'arcs_down') {
+        ctx.strokeStyle = color; ctx.lineWidth = 13; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(ex, ey - 8, 44, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+        return;
+      }
+      if (blink || prof.closedEyes) {
+        if (prof.kind === 'arcs_up') {
+          ctx.strokeStyle = color; ctx.lineWidth = 13; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(ex, ey + 8, 44, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        } else {
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.roundRect(ex - 48, ey - 7, 96, 14, 7); ctx.fill();
+        }
+        if (prof.kind === 'hearts') {
+          ctx.fillStyle = '#ff5f87';
+          drawHeart(ex - 65, ey - 50, 0.42);
+          drawHeart(ex + 65, ey - 45, 0.38);
+        }
+        return;
+      }
+      if (prof.kind === 'wince') {
+        ctx.strokeStyle = color; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        if (isRight) { ctx.moveTo(ex + 34, ey - 32); ctx.lineTo(ex - 26, ey); ctx.lineTo(ex + 34, ey + 32); }
+        else { ctx.moveTo(ex - 34, ey - 32); ctx.lineTo(ex + 26, ey); ctx.lineTo(ex - 34, ey + 32); }
+        ctx.stroke();
+        return;
+      }
+      if (prof.kind === 'arcs_up' || customShape === 'arcs') {
+        ctx.strokeStyle = color; ctx.lineWidth = 15; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(ex, ey + 24, 46, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        drawDecorations(ex, ey, isRight, prof);
+        return;
+      }
+      if (prof.kind === 'spiral') {
+        ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.save(); ctx.translate(ex, ey);
+        ctx.rotate(tSec * 6);
+        ctx.beginPath();
+        for (let a = 0; a < Math.PI * 5.2; a += 0.25) {
+          const r = a * 3.4;
+          const x = Math.cos(a) * r, y = Math.sin(a) * r;
+          if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.restore();
+        return;
+      }
+
+      if (customShape === 'hearts' || prof.kind === 'hearts') {
+        ctx.fillStyle = color;
+        drawHeart(ex, ey + 4, 1.55 * prof.sx);
+        drawLidCut(ex, ey, 140, 140, prof);
+        drawDecorations(ex, ey, isRight, prof);
+        return;
+      }
+      if (customShape === 'stars') {
+        ctx.fillStyle = color;
+        drawStar(ex, ey, 64 * prof.sx, 28 * prof.sy);
+        drawLidCut(ex, ey, 140, 140, prof);
+        drawDecorations(ex, ey, isRight, prof);
+        return;
+      }
+      if (customShape === 'cat') {
+        const rx = 56 * prof.sx, ry = 66 * prof.sy;
+        ctx.fillStyle = color;
+        ctx.save(); ctx.translate(ex, ey);
+        ctx.rotate(isRight ? -0.18 : 0.18);
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.clip();
+        ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.ellipse(lookX * 26, lookY * 22, 13 * prof.pupilScale, 46 * prof.pupilScale, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(lookX * 26 - 6, lookY * 22 - 14, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        drawLidCut(ex, ey, rx * 2, ry * 2, prof);
+        drawDecorations(ex, ey, isRight, prof);
+        return;
+      }
+
+      // Default style: huge expressive cartoon eyes with pupils hugging the rim on glance
+      const rx = 58 * prof.sx, ry = 64 * prof.sy;
+      ctx.fillStyle = color;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.clip();
+
+      // Pupil + catchlights clipped to eye contour so it hugs the edge cleanly
+      const px = ex + lookX * 32;
+      const py = ey + lookY * 28;
+      const pr = 26 * prof.pupilScale;
+      ctx.fillStyle = '#070709';
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      if (prof.kind === 'sparkles') {
+        ctx.beginPath(); ctx.arc(px - 9, py - 9, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px + 9, py + 8, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px + 10, py - 10, 3.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(px - 8, py - 8, 8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      drawLidCut(ex, ey, rx * 2, ry * 2, prof);
+      drawDecorations(ex, ey, isRight, prof);
+    };
+
+    drawEye(cx - 82, false);
+    drawEye(cx + 82, true);
+    if (st.screen === 'ai') {
+      ctx.fillStyle = acc;
+      ctx.font = `600 15px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('GEMINI AI ГОТОВ', S / 2, S - 58);
+    }
+  }
+  const M = {
+    _isJsFallback: true,
+    _jsCanvas: offCanvas,
+    HEAPU8: new Uint8Array(4096),
+    HEAPU16: audioBuf,
+    UTF8ToString: ptr => strs.get(ptr) || '',
+    _sim_init: () => {},
+    _sim_pet_buf: () => 0,
+    _sim_pet_restore: () => 1,
+    _sim_pet_save: () => {
+      const json = JSON.stringify({ food: st.food, energy: st.energy, fun: st.fun, love: st.love, walk: st.walk, dayMood: st.dayMood });
+      const enc = new TextEncoder().encode(json);
+      M.HEAPU8.set(enc.slice(0, 256), 0);
+      return Math.min(enc.length, 256);
+    },
+    _sim_time: () => {},
+    _sim_display_on: () => displayOn ? 1 : 0,
+    _sim_fb: () => 0,
+    _sim_button: id => {
+      if (!displayOn) { displayOn = true; return; }
+      if (id === 0) {
+        if (st.screen === 'pip') st.screen = 'menu';
+        else if (st.screen === 'menu') {
+          const item = MENU_ITEMS[menuIdx];
+          if (item.id === 'ai') openAiModal();
+          else if (item.id === 'style') st.theme = st.theme === 1 ? 3 : 1;
+          else st.screen = item.id;
+        } else st.screen = 'pip';
+      } else {
+        st.screen = st.screen === 'pip' ? 'pip' : 'pip';
+        if (st.screen === 'pip') setReact('curious', 1.8);
+      }
+    },
+    _sim_button_up: () => {},
+    _sim_touch: (x, y, down) => {
+      if (down && !touchDown) {
+        touchDown = true; touchStart = [x, y]; touchLast = [x, y];
+      } else if (down && touchDown) {
+        if (st.screen === 'pip' && Math.hypot(x - touchLast[0], y - touchLast[1]) > 14) {
+          st.love = Math.min(1, st.love + 0.015);
+          setReact('pet', 1.5);
+        }
+        touchLast = [x, y];
+      } else if (!down && touchDown) {
+        touchDown = false;
+        const dx = touchLast[0] - touchStart[0], dy = touchLast[1] - touchStart[1];
+        if (st.screen === 'pip') {
+          if (Math.abs(dx) > 65 || Math.abs(dy) > 65) st.screen = 'menu';
+          else { setReact('angry', 1.8); M._sim_say(3); }
+        } else if (st.screen === 'menu') {
+          if (dy > 60) st.screen = 'pip';
+          else {
+            const idx = Math.floor((touchLast[1] - 110) / 58);
+            if (idx >= 0 && idx < MENU_ITEMS.length) {
+              menuIdx = idx;
+              const item = MENU_ITEMS[idx];
+              if (item.id === 'ai') openAiModal();
+              else if (item.id === 'style') st.theme = st.theme === 1 ? 3 : 1;
+              else st.screen = item.id;
+            }
+          }
+        } else if (dy > 60) {
+          st.screen = 'pip';
+        }
+      }
+    },
+    _sim_menu_style: () => st.menuStyle,
+    _sim_set_menu_style: v => { st.menuStyle = v; },
+    _sim_theme: () => st.theme,
+    _sim_set_theme: v => { st.theme = v; },
+    _sim_phone: (k, a) => {
+      const ch = String.fromCharCode(k);
+      if (ch === 'L') phoneState = a === 2 ? 'подключён' : a === 1 ? 'сопряжение' : 'отключён';
+      if (ch === 'N') { phoneState = 'уведомление'; setReact('surprised', 2); }
+      if (ch === 'C') { phoneState = a ? 'звонок' : 'сброс'; setReact(a ? 'excited' : 'neutral', 2); }
+      if (ch === 'M') phoneState = a ? 'играет музыка' : 'пауза';
+      if (ch === 'X') hostState = a === 2 ? 'on' : a === 1 ? 'pairing' : 'off';
+    },
+    _sim_phone_last: () => allocStr(phoneState),
+    _sim_phone_shots: () => phoneShots,
+    _sim_host_report: () => allocStr(`host=${hostState} nexts=${hostNexts} prevs=${hostPrevs} clicks=${hostClicks} mx=0 my=0 scroll=${hostScroll} media=0`),
+    _sim_action: a => {
+      if (a === 0) { st.food = Math.min(1, st.food + 0.2); setReact('yum', 2); }
+      if (a === 1) { st.fun = Math.min(1, st.fun + 0.2); st.energy = Math.max(0, st.energy - 0.08); setReact('play', 2); }
+    },
+    _sim_auto: v => { st.auto = !!v; if (st.auto) lastMoodAt = tSec; },
+    _sim_mood_count: () => MOODS.length,
+    _sim_mood_name: i => allocStr(MOODS[i] || 'neutral'),
+    _sim_set_mood: i => { st.mood = MOODS[i] || 'neutral'; st.auto = false; st.asleep = st.mood === 'asleep'; lastMoodAt = tSec; },
+    _sim_key: () => {},
+    _sim_voice_init: sr => { voiceSampleRate = sr || 44100; },
+    _sim_audio: len => {
+      audioBuf.fill(0);
+      if (voicePlaying && st.volume > 0) {
+        const n = Math.min(len, audioBuf.length);
+        for (let i = 0; i < n; i++) {
+          voicePhase += 1 / voiceSampleRate;
+          const freq = voicePlaying === 'sad' ? 320 - voicePhase * 180 : voicePlaying === 'happy' ? 520 + Math.sin(voicePhase * 28) * 140 : 440 + Math.sin(voicePhase * 18) * 90;
+          const env = Math.max(0, 1 - voicePhase / 0.25);
+          audioBuf[i] = Math.round(Math.sin(2 * Math.PI * freq * voicePhase) * 9000 * env * st.volume);
+        }
+        if (voicePhase > 0.25) voicePlaying = null;
+      }
+      return 0;
+    },
+    _sim_voice_count: () => VOICES.length,
+    _sim_voice_name: i => allocStr(VOICES[i] || 'poke'),
+    _sim_say: i => { voicePlaying = VOICES[i] || 'poke'; voicePhase = 0; },
+    _sim_volume: v => { st.volume = v; },
+    _sim_get_volume: () => st.volume,
+    _sim_imu: (ax, ay, az, dt) => {
+      st.tilt = [Math.max(-1, Math.min(1, ax)), Math.max(-1, Math.min(1, -az))];
+      eyeOffset[0] += (st.tilt[0] - eyeOffset[0]) * Math.min(1, dt * 6);
+      eyeOffset[1] += (st.tilt[1] - eyeOffset[1]) * Math.min(1, dt * 6);
+      st.shake = Math.hypot(ax, ay - 1, az);
+      st.faceDown = az < -0.75;
+      displayOn = !st.faceDown;
+      if (st.shake > 1.8) setReact('dizzy', 2);
+      if (Math.abs(ay - 1) > 0.25) st.steps += Math.random() < dt * 4 ? 1 : 0;
+    },
+    _sim_gyro: () => {},
+    _sim_frame: ms => {
+      const dt = ms / 1000;
+      tSec += dt;
+      if (reactLeft > 0) {
+        reactLeft -= dt;
+        if (reactLeft <= 0) st.reaction = '';
+      }
+
+      // Natural blinking
+      if (blinkLeft > 0) {
+        blinkLeft -= dt;
+      } else if (tSec >= nextBlinkAt) {
+        blinkLeft = 0.14;
+        nextBlinkAt = tSec + 2.2 + Math.random() * 3.2;
+      }
+
+      // Autonomous looking around: dart directly between peripheral directions (left -> right -> up -> etc.) without re-centering
+      const lookEverySec = typeof getLookIntervalSec === 'function' ? getLookIntervalSec() : 2;
+      if (!st.asleep && st.mood !== 'asleep' && st.screen === 'pip') {
+        if ((tSec - lastLookAt) >= lookEverySec) {
+          const GAZE_DIRS = [
+            [-0.95, 0], [0.95, 0], [0, -0.95], [0, 0.8],
+            [-0.88, -0.72], [0.88, -0.72], [-0.82, 0.65], [0.82, 0.65]
+          ];
+          const choices = GAZE_DIRS.filter(([dx, dy]) => Math.hypot(dx - lookTarget[0], dy - lookTarget[1]) > 0.9);
+          const pick = Math.random() < 0.1
+            ? [0, 0]
+            : choices[Math.floor(Math.random() * choices.length)];
+          lookTarget = pick;
+          lastLookAt = tSec;
+        }
+      } else {
+        lookTarget = [0, 0];
+      }
+      const gazeRate = Math.min(1, dt * 11);
+      lookOffset[0] += (lookTarget[0] - lookOffset[0]) * gazeRate;
+      lookOffset[1] += (lookTarget[1] - lookOffset[1]) * gazeRate;
+
+      // Periodic autonomous emotion changes at the user-configured interval
+      const moodEverySec = typeof getMoodIntervalSec === 'function' ? getMoodIntervalSec() : 5;
+      if (st.auto && !st.asleep && !st.reaction && (tSec - lastMoodAt) >= moodEverySec) {
+        const pool = AUTO_MOODS.filter(m => m !== st.mood);
+        st.mood = pool[Math.floor(Math.random() * pool.length)];
+        // When switching to curious or surprised, also glance toward something interesting
+        if (st.mood === 'curious' || st.mood === 'skeptical' || st.mood === 'surprised') {
+          lookTarget = [(Math.random() < 0.5 ? -1 : 1) * (0.65 + Math.random() * 0.35), (Math.random() - 0.5) * 0.5];
+          lastLookAt = tSec;
+        }
+        lastMoodAt = tSec;
+      }
+
+      renderScreen();
+    },
+    _sim_status: () => allocStr(JSON.stringify(st))
+  };
+  return M;
+}
+
+let M;
+try {
+  const { default: createPip } = await import('./pip.js' + bust);
+  M = await createPip({ locateFile: p => p + bust });
+} catch (err) {
+  console.warn('WASM simulator not built, running JS simulation engine:', err);
+  M = createJsFallbackPip();
+}
 M._sim_init((Math.random() * 2 ** 31) >>> 0);
 
 /* ---------- the pet: a wall clock (with fast-forward) and persistence in localStorage ---------- */
@@ -196,13 +955,14 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch { retu
 let clockOffset = +(store.get('keypet.clockOffset') || 0), timeSpeed = 1;
 const simNow = () => Date.now() / 1000 + clockOffset;
 const saved = store.get('keypet.pet');
-if (saved) {
+if (saved && !M._isJsFallback) {
   const bytes = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
   M.HEAPU8.set(bytes, M._sim_pet_buf());
   if (!M._sim_pet_restore(bytes.length)) console.warn('saved pet is from another version, starting fresh');
 }
 M._sim_time(simNow(), TZ); // catches up whatever happened while the tab was closed
 function savePet() {
+  if (M._isJsFallback) return;
   const n = M._sim_pet_save(), p = M._sim_pet_buf();
   store.set('keypet.pet', btoa(String.fromCharCode(...M.HEAPU8.subarray(p, p + n))));
   store.set('keypet.clockOffset', String(clockOffset));
@@ -220,12 +980,17 @@ const lut5 = Array.from({ length: 32 }, (_, i) => Math.round(i * 255 / 31));
 const lut6 = Array.from({ length: 64 }, (_, i) => Math.round(i * 255 / 63));
 function blitScreen() {
   if (!M._sim_display_on()) { sctx.fillStyle = '#000'; sctx.fillRect(0, 0, TEX, TEX); return; } /* face down: the panel sleeps */
-  const fb = new Uint16Array(M.HEAPU16.buffer, M._sim_fb(), S * S);
-  for (let i = 0; i < S * S; i++) {
-    const c = fb[i];
-    px32[i] = 0xff000000 | lut5[c & 31] << 16 | lut6[(c >> 5) & 63] << 8 | lut5[c >> 11];
+  if (M._jsCanvas) {
+    sctx.drawImage(M._jsCanvas, OFF, OFF);
+  } else {
+    const fb = new Uint16Array(M.HEAPU16.buffer, M._sim_fb(), S * S);
+    for (let i = 0; i < S * S; i++) {
+      const c = fb[i];
+      px32[i] = 0xff000000 | lut5[c & 31] << 16 | lut6[(c >> 5) & 63] << 8 | lut5[c >> 11];
+    }
+    sctx.putImageData(img, OFF, OFF);
   }
-  sctx.putImageData(img, OFF, OFF);
+  if (typeof drawAiScreenOverlay === 'function') drawAiScreenOverlay(sctx);
   /* the panel is round: pixels outside its circle don't exist */
   sctx.beginPath();
   sctx.rect(0, 0, TEX, TEX);
@@ -355,13 +1120,35 @@ function hit(e) {
 function screenPoint(h) {
   return [Math.round(h.uv.x * TEX - OFF), Math.round((1 - h.uv.y) * TEX - OFF)];
 }
+let topHoldTimer = null, topVoiceStarted = false;
 function pressButton(b, hold) { /* hold: let go by releaseButton (the remote scrolls while the bottom one is held) */
-  M._sim_button(b.userData.id);
   b.position.copy(b.userData.rest).addScaledVector(b.userData.dir, -0.7);
+  if (b.userData.id === 0 && hold) {
+    topVoiceStarted = false;
+    clearTimeout(topHoldTimer);
+    topHoldTimer = setTimeout(() => {
+      topVoiceStarted = true;
+      startVoiceCapture();
+    }, 240);
+  } else {
+    M._sim_button(b.userData.id);
+  }
   if (hold) held = b;
   else setTimeout(() => releaseButton(b), 150);
 }
 function releaseButton(b) {
+  if (b.userData.id === 0) {
+    if (topHoldTimer) {
+      clearTimeout(topHoldTimer);
+      topHoldTimer = null;
+    }
+    if (topVoiceStarted) {
+      topVoiceStarted = false;
+      stopVoiceCapture();
+    } else if (held === b) {
+      M._sim_button(0);
+    }
+  }
   M._sim_button_up(b.userData.id);
   b.position.copy(b.userData.rest);
   if (held === b) held = null;
@@ -419,7 +1206,10 @@ document.getElementById('pet').onclick = () => {
   for (let i = 1; i <= 70; i++) later(i * 50, () => M._sim_touch(i % 8 < 4 ? 320 : 150, 240 + (i % 3) * 6, 1));
   later(71 * 50, () => M._sim_touch(150, 240, 0));
 };
-document.getElementById('pwr').onclick = () => pressButton(buttons[0]);
+const pwrBtn = document.getElementById('pwr');
+pwrBtn.addEventListener('pointerdown', e => { pwrBtn.setPointerCapture(e.pointerId); pressButton(buttons[0], true); });
+pwrBtn.addEventListener('pointerup', () => { if (held === buttons[0]) releaseButton(buttons[0]); });
+pwrBtn.addEventListener('pointercancel', () => { if (held === buttons[0]) releaseButton(buttons[0]); });
 document.getElementById('boot').onclick = () => pressButton(buttons[1]);
 const styleBtn = document.getElementById('menustyle');
 const MENU_STYLES = ['Меню: соты', 'Меню: карусель', 'Меню: список'];
@@ -438,6 +1228,125 @@ THEMES.forEach(([i, name]) => {
 const savedTheme = +(store.get('keypet.theme') || 1);
 M._sim_set_theme(THEMES.some(([i]) => i === savedTheme) ? savedTheme : 1); /* Приборка by default */
 showTheme();
+
+/* ---------- Eye customization (shape & color) ---------- */
+const EYE_SHAPES = [
+  ['default', 'Обычные'],
+  ['hearts', 'Сердечки'],
+  ['stars', 'Звёздочки'],
+  ['retro', 'Ретро-точки'],
+  ['cat', 'Кошачьи'],
+  ['arcs', 'Дуги']
+];
+const EYE_COLORS = ['#ffffff', '#6ee7d2', '#ff5a1f', '#ff5f87', '#ffd60a', '#34c759', '#bf5af2'];
+let eyeShape = store.get('keypet.eyeShape') || 'default';
+let eyeColor = store.get('keypet.eyeColor') || '#ffffff';
+let moodIntervalSec = Math.max(1, Math.min(30, Number(store.get('keypet.moodIntervalSec')) || 5));
+let lookIntervalSec = Math.max(1, Math.min(30, Number(store.get('keypet.lookIntervalSec')) || 2));
+function getEyeStyle() { return { shape: eyeShape, color: eyeColor }; }
+function getMoodIntervalSec() { return moodIntervalSec; }
+function getLookIntervalSec() { return lookIntervalSec; }
+
+const eyeShapesEl = document.getElementById('eyeShapes');
+const eyeColorsEl = document.getElementById('eyeColors');
+const eyePicker = document.getElementById('eyeColorPicker');
+const moodIntervalRange = document.getElementById('moodIntervalRange');
+const moodIntervalOut = document.getElementById('moodIntervalOut');
+const lookIntervalRange = document.getElementById('lookIntervalRange');
+const lookIntervalOut = document.getElementById('lookIntervalOut');
+
+function syncMoodIntervalUi() {
+  moodIntervalRange.value = String(moodIntervalSec);
+  moodIntervalOut.textContent = `${moodIntervalSec} сек.`;
+}
+function syncLookIntervalUi() {
+  lookIntervalRange.value = String(lookIntervalSec);
+  lookIntervalOut.textContent = `${lookIntervalSec} сек.`;
+}
+
+moodIntervalRange.oninput = e => {
+  moodIntervalSec = Math.max(1, Math.min(30, Number(e.target.value) || 5));
+  store.set('keypet.moodIntervalSec', String(moodIntervalSec));
+  syncMoodIntervalUi();
+};
+lookIntervalRange.oninput = e => {
+  lookIntervalSec = Math.max(1, Math.min(30, Number(e.target.value) || 2));
+  store.set('keypet.lookIntervalSec', String(lookIntervalSec));
+  syncLookIntervalUi();
+};
+
+function syncEyeUi() {
+  [...eyeShapesEl.children].forEach(b => b.classList.toggle('on', b.dataset.shape === eyeShape));
+  [...eyeColorsEl.querySelectorAll('button')].forEach(b => {
+    b.style.outline = b.dataset.color.toLowerCase() === eyeColor.toLowerCase() ? '2px solid #fff' : 'none';
+    b.style.outlineOffset = '2px';
+  });
+  eyePicker.value = /^#[0-9a-f]{6}$/i.test(eyeColor) ? eyeColor : '#ffffff';
+}
+
+EYE_SHAPES.forEach(([id, label]) => {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.dataset.shape = id;
+  b.onclick = () => {
+    eyeShape = id;
+    store.set('keypet.eyeShape', id);
+    syncEyeUi();
+  };
+  eyeShapesEl.append(b);
+});
+
+EYE_COLORS.forEach(hex => {
+  const b = document.createElement('button');
+  b.dataset.color = hex;
+  b.title = hex;
+  b.style.cssText = `width:26px;height:26px;padding:0;border-radius:50%;background:${hex};border:1px solid #353844;`;
+  b.onclick = () => {
+    eyeColor = hex;
+    store.set('keypet.eyeColor', hex);
+    syncEyeUi();
+  };
+  eyeColorsEl.insertBefore(b, eyePicker);
+});
+
+eyePicker.oninput = e => {
+  eyeColor = e.target.value;
+  store.set('keypet.eyeColor', eyeColor);
+  syncEyeUi();
+};
+
+addEventListener('storage', e => {
+  if (e.key === 'keypet.eyeShape' && e.newValue) { eyeShape = e.newValue; syncEyeUi(); }
+  if (e.key === 'keypet.eyeColor' && e.newValue) { eyeColor = e.newValue; syncEyeUi(); }
+  if (e.key === 'keypet.moodIntervalSec' && e.newValue) {
+    moodIntervalSec = Math.max(1, Math.min(30, Number(e.newValue) || 5));
+    syncMoodIntervalUi();
+  }
+  if (e.key === 'keypet.lookIntervalSec' && e.newValue) {
+    lookIntervalSec = Math.max(1, Math.min(30, Number(e.newValue) || 2));
+    syncLookIntervalUi();
+  }
+});
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'pip-eyes') {
+    if (e.data.shape) { eyeShape = e.data.shape; store.set('keypet.eyeShape', eyeShape); }
+    if (e.data.color) { eyeColor = e.data.color; store.set('keypet.eyeColor', eyeColor); }
+    syncEyeUi();
+  }
+  if (e.data && e.data.type === 'pip-mood-interval' && e.data.seconds) {
+    moodIntervalSec = Math.max(1, Math.min(30, Number(e.data.seconds) || 5));
+    store.set('keypet.moodIntervalSec', String(moodIntervalSec));
+    syncMoodIntervalUi();
+  }
+  if (e.data && e.data.type === 'pip-look-interval' && e.data.seconds) {
+    lookIntervalSec = Math.max(1, Math.min(30, Number(e.data.seconds) || 2));
+    store.set('keypet.lookIntervalSec', String(lookIntervalSec));
+    syncLookIntervalUi();
+  }
+});
+syncEyeUi();
+syncMoodIntervalUi();
+syncLookIntervalUi();
 
 document.querySelectorAll('#phone button, #host button').forEach((b) => (b.onclick = () => M._sim_phone(b.dataset.k.charCodeAt(0), +b.dataset.a)));
 const phoneLog = document.getElementById('phonelog');
@@ -487,7 +1396,7 @@ filter.oninput = () => {
   const q = filter.value.trim().toLowerCase();
   for (const b of moodsEl.children) b.hidden = q && !(b.textContent + ' ' + b.title).toLowerCase().includes(q);
 };
-addEventListener('keydown', e => { if (e.key.length === 1 && e.target !== filter) M._sim_key(e.key.charCodeAt(0)); });
+addEventListener('keydown', e => { if (e.key.length === 1 && e.target !== filter && e.target !== aiInput) M._sim_key(e.key.charCodeAt(0)); });
 
 /* ---------- Pip's voice: an AudioContext pulling PCM from the wasm synth ---------- */
 const VOICE_RU = { poke: 'ип!', happy: 'радость', sad: 'грусть', growl: 'рычание', oh: 'ой!?', love: 'любовь', purr: 'мурчание',
@@ -601,6 +1510,345 @@ requestAnimationFrame(frame);
 // console/testing hook: run the sim for `secs` without waiting for the browser (works in a hidden tab)
 const advance = secs => { for (let t = 0; t < secs; t += 1 / 60) tick(last + 1000 / 60); };
 window.sim = { M, tgt, cur, dev, advance };
+
+const aiModal = document.createElement('div');
+aiModal.innerHTML = `
+<div id="aiModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#1b1c21;border:1px solid #353844;border-radius:16px;width:100%;max-width:500px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 40px rgba(0,0,0,0.8)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0;color:var(--accent);font-size:16px;">💬 Пип ИИ Агент (Голос + Gemini)</h3>
+      <button id="closeAi" style="background:transparent;border:none;color:#8a8c96;font-size:18px;cursor:pointer;padding:4px 8px;">✕</button>
+    </div>
+    <div class="note" style="margin:0">Зажмите верхнюю кнопку на 3D-брелоке и задайте вопрос голосом, либо напишите ниже.</div>
+    <div id="aiChat" style="background:#141519;border-radius:10px;padding:12px;height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;font-size:13px;">
+      <div style="color:#8a8c96;">Привет! Зажми верхнюю кнопку на брелоке и спроси меня голосом!</div>
+    </div>
+    <div class="row" style="gap:8px">
+      <input id="aiInput" type="text" placeholder="Спроси Пипа..." style="flex:1;background:#141519;border:1px solid #353844;border-radius:8px;padding:10px;color:#e9e9ee;font:inherit;">
+      <button id="aiSend" class="on" style="padding:10px 16px;">Спросить</button>
+    </div>
+  </div>
+</div>`;
+document.body.appendChild(aiModal);
+
+const aiModalEl = document.getElementById('aiModal');
+const aiChat = document.getElementById('aiChat');
+const aiInput = document.getElementById('aiInput');
+const pttBtn = document.getElementById('pttBtn');
+const voiceLog = document.getElementById('voiceLog');
+const voiceStateEl = document.getElementById('voiceState');
+
+function openAiModal() {
+  aiModalEl.style.display = 'flex';
+  aiInput.focus();
+}
+document.getElementById('openAi').onclick = openAiModal;
+document.getElementById('closeAi').onclick = () => { aiModalEl.style.display = 'none'; };
+
+/* ---------- Voice Agent (Push-to-Talk via 3D top button or PTT button) ---------- */
+let aiOverlayMode = null; // 'listening' | 'thinking' | 'speaking' | null
+let aiOverlayText = '';
+let aiOverlayClearAt = 0;
+let micStream = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let pttWanted = false;
+let currentReplyAudio = null;
+
+function drawAiScreenOverlay(ctx) {
+  if (!aiOverlayMode) return;
+  if (aiOverlayClearAt && performance.now() > aiOverlayClearAt) {
+    aiOverlayMode = null;
+    aiOverlayText = '';
+    return;
+  }
+  const cx = TEX / 2, cy = TEX / 2;
+  ctx.save();
+  if (aiOverlayMode === 'listening') {
+    const pulse = 1 + 0.08 * Math.sin(performance.now() * 0.012);
+    ctx.strokeStyle = '#ff453a';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(cx, cy, (S / 2 - 14) * 0.96, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, S / 2 - 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ff453a';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 26, 36 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 24px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('СЛУШАЮ...', cx, cy + 54);
+    ctx.fillStyle = '#a8aab4';
+    ctx.font = '500 15px system-ui, sans-serif';
+    ctx.fillText('отпусти кнопку для ответа', cx, cy + 86);
+  } else if (aiOverlayMode === 'thinking') {
+    ctx.strokeStyle = '#6ee7d2';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(cx, cy, S / 2 - 14, performance.now() * 0.005, performance.now() * 0.005 + Math.PI * 1.3);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, S / 2 - 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#6ee7d2';
+    ctx.font = '700 24px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ПИП ДУМАЕТ...', cx, cy + 8);
+  } else if (aiOverlayMode === 'speaking') {
+    ctx.strokeStyle = '#6ee7d2';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(cx, cy, S / 2 - 14, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(cx - 165, cy + 56, 330, 108, 18);
+    ctx.fill();
+
+    ctx.fillStyle = '#6ee7d2';
+    ctx.font = '700 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ПИП ГОВОРИТ:', cx, cy + 80);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = '500 16px system-ui, sans-serif';
+    const words = (aiOverlayText || '').split(' ');
+    let line1 = '', line2 = '';
+    for (const w of words) {
+      if ((line1 + ' ' + w).length <= 28) line1 = (line1 ? line1 + ' ' : '') + w;
+      else if ((line2 + ' ' + w).length <= 28) line2 = (line2 ? line2 + ' ' : '') + w;
+      else { line2 += '…'; break; }
+    }
+    ctx.fillText(line1, cx, cy + 110);
+    if (line2) ctx.fillText(line2, cx, cy + 134);
+  }
+  ctx.restore();
+}
+
+function appendMessage(who, text, isError = false) {
+  // Append to compact sidebar log
+  if (voiceLog.children.length === 1 && voiceLog.firstElementChild.textContent.includes('Готов к голосовому')) {
+    voiceLog.innerHTML = '';
+  }
+  const row = document.createElement('div');
+  row.style.cssText = who === 'user'
+    ? 'align-self:flex-end;background:#262830;padding:6px 8px;border-radius:7px;max-width:90%;'
+    : `align-self:flex-start;background:#1b1c21;border:1px solid ${isError ? '#ff8a65' : '#353844'};padding:6px 8px;border-radius:7px;max-width:92%;color:${isError ? 'var(--warn)' : 'var(--accent)'};`;
+  row.textContent = text;
+  voiceLog.appendChild(row);
+  voiceLog.scrollTop = voiceLog.scrollHeight;
+
+  // Mirror into full modal chat
+  const m = row.cloneNode(true);
+  m.style.padding = '8px 12px';
+  aiChat.appendChild(m);
+  aiChat.scrollTop = aiChat.scrollHeight;
+  return { row, m };
+}
+
+function playReplyAudio(base64, replyText) {
+  aiOverlayMode = 'speaking';
+  aiOverlayText = replyText;
+  aiOverlayClearAt = 0;
+
+  if (currentReplyAudio) {
+    currentReplyAudio.pause();
+    currentReplyAudio = null;
+  }
+
+  if (base64 && M._sim_get_volume() > 0) {
+    const audio = new Audio(`data:audio/wav;base64,${base64}`);
+    audio.volume = Math.min(1, M._sim_get_volume());
+    currentReplyAudio = audio;
+    audio.onended = () => {
+      if (aiOverlayMode === 'speaking') {
+        aiOverlayMode = null;
+        voiceStateEl.textContent = 'Зажми верхнюю кнопку на 3D-брелоке (или кнопку ниже) и задай вопрос голосом!';
+      }
+    };
+    audio.onerror = () => {
+      aiOverlayClearAt = performance.now() + 4500;
+    };
+    audio.play().catch(() => {
+      aiOverlayClearAt = performance.now() + 4500;
+    });
+  } else {
+    aiOverlayClearAt = performance.now() + 5000;
+    voiceStateEl.textContent = 'Зажми верхнюю кнопку на 3D-брелоке (или кнопку ниже) и задай вопрос голосом!';
+  }
+}
+
+async function startVoiceCapture() {
+  pttWanted = true;
+  if (currentReplyAudio) {
+    currentReplyAudio.pause();
+    currentReplyAudio = null;
+  }
+  pttBtn.style.background = '#ff453a';
+  pttBtn.style.borderColor = '#ff453a';
+  pttBtn.style.color = '#fff';
+  pttBtn.textContent = '🔴 Слушаю… отпусти';
+  voiceStateEl.textContent = 'Микрофон активен — задавай вопрос…';
+  aiOverlayMode = 'listening';
+  aiOverlayClearAt = 0;
+
+  try {
+    if (!micStream) {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+    if (!pttWanted) {
+      resetPttUi();
+      return;
+    }
+    audioChunks = [];
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
+      .find(t => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) || '';
+    mediaRecorder = mime ? new MediaRecorder(micStream, { mimeType: mime }) : new MediaRecorder(micStream);
+    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = handleRecordedAudio;
+    mediaRecorder.start(100);
+  } catch (err) {
+    console.warn('Microphone error:', err);
+    pttWanted = false;
+    resetPttUi();
+    aiOverlayMode = null;
+    voiceStateEl.textContent = 'Нет доступа к микрофону. Разреши микрофон в браузере или пиши в чат.';
+    appendMessage('pip', 'Не удалось включить микрофон: ' + (err.message || 'нет доступа'), true);
+  }
+}
+
+function resetPttUi() {
+  pttBtn.style.background = '';
+  pttBtn.style.borderColor = '';
+  pttBtn.style.color = '';
+  pttBtn.textContent = '🎙 Зажми и говори';
+}
+
+function stopVoiceCapture() {
+  pttWanted = false;
+  resetPttUi();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  } else if (aiOverlayMode === 'listening') {
+    aiOverlayMode = null;
+    voiceStateEl.textContent = 'Зажми верхнюю кнопку на 3D-брелоке (или кнопку ниже) и задай вопрос голосом!';
+  }
+}
+
+async function handleRecordedAudio() {
+  const blobType = (mediaRecorder?.mimeType || audioChunks[0]?.type || 'audio/webm').split(';')[0];
+  const blob = new Blob(audioChunks, { type: blobType });
+  audioChunks = [];
+  if (blob.size < 500) {
+    aiOverlayMode = null;
+    voiceStateEl.textContent = 'Слишком коротко — зажми кнопку и скажи вопрос.';
+    return;
+  }
+
+  aiOverlayMode = 'thinking';
+  aiOverlayClearAt = 0;
+  voiceStateEl.textContent = 'Пип распознаёт голос и думает…';
+
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+
+  const pending = appendMessage('pip', 'Слушаю и думаю…');
+  try {
+    const res = await fetch('/api/ai-voice', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        audioBase64: base64,
+        mimeType: blobType,
+        mood: document.getElementById('mood').textContent
+      })
+    });
+    const data = await res.json();
+    pending.row.remove();
+    pending.m.remove();
+
+    if (!res.ok || data.error) {
+      aiOverlayMode = null;
+      const errMsg = data.error || 'Ошибка голосового агента';
+      appendMessage('pip', errMsg, true);
+      voiceStateEl.textContent = errMsg;
+      return;
+    }
+
+    if (data.transcript) appendMessage('user', '🎙 ' + data.transcript);
+    appendMessage('pip', data.text);
+    voiceStateEl.textContent = 'Пип отвечает…';
+    playReplyAudio(data.audioBase64, data.text);
+  } catch {
+    pending.row.textContent = 'Нет связи с сервером ИИ.';
+    pending.m.textContent = 'Нет связи с сервером ИИ.';
+    aiOverlayMode = null;
+    voiceStateEl.textContent = 'Нет связи с ИИ-агентом.';
+  }
+}
+
+pttBtn.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  pttBtn.setPointerCapture(e.pointerId);
+  startVoiceCapture();
+});
+pttBtn.addEventListener('pointerup', stopVoiceCapture);
+pttBtn.addEventListener('pointercancel', stopVoiceCapture);
+
+async function submitAiPrompt() {
+  const q = aiInput.value.trim();
+  if (!q) return;
+  aiInput.value = '';
+
+  appendMessage('user', q);
+  const pending = appendMessage('pip', 'Пип думает...');
+  aiOverlayMode = 'thinking';
+  aiOverlayClearAt = 0;
+
+  try {
+    const res = await fetch('/api/ai-agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt: q,
+        mood: document.getElementById('mood').textContent,
+        withVoice: M._sim_get_volume() > 0
+      })
+    });
+    const data = await res.json();
+    const reply = data.text || data.error || 'Ошибка';
+    pending.row.textContent = reply;
+    pending.m.textContent = reply;
+    if (res.ok && !data.error) {
+      playReplyAudio(data.audioBase64, reply);
+    } else {
+      aiOverlayMode = null;
+    }
+  } catch {
+    pending.row.textContent = 'Нет связи с ИИ-агентом.';
+    pending.m.textContent = 'Нет связи с ИИ-агентом.';
+    aiOverlayMode = null;
+  }
+}
+
+document.getElementById('aiSend').onclick = submitAiPrompt;
+aiInput.onkeydown = e => { if (e.key === 'Enter') submitAiPrompt(); };
 </script>
 </body>
 </html>

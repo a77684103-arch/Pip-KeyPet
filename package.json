@@ -1,0 +1,16 @@
+{
+  "name": "pip-keypet-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Pip KeyPet panel and web simulator",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "echo 'Static app'"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "express": "^4.19.2"
+  }
+}

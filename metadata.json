@@ -1,0 +1,11 @@
+{
+  "name": "Пип — панель и симулятор с Gemini AI",
+  "description": "Панель управления брелоком Пип, прошивка, 3D-симулятор и встроенный ИИ-агент на базе Gemini",
+  "request_native_apis": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

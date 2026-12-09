@@ -149,7 +149,9 @@ details p{margin:8px 0 0}
 
     <nav id="tabs">
       <button data-tab="settings" class="on">Настройки</button>
+      <button data-tab="sim">3D-симулятор</button>
       <button data-tab="flash">Прошить / обновить</button>
+      <button data-tab="ai">Пип AI (Gemini)</button>
       <button data-tab="dev">Для разработчиков</button>
     </nav>
 
@@ -161,6 +163,36 @@ details p{margin:8px 0 0}
     <div class="notice" id="nobrowser" hidden>
       Этот браузер не умеет работать с брелоком. Открой эту страницу в <b>Google Chrome</b> или <b>Microsoft Edge</b> на компьютере.
     </div>
+
+    <section data-tab="sim" hidden>
+      <div class="head">
+        <div>
+          <h2>3D-симулятор Пипа</h2>
+          <p>Крути корпус мышкой, нажимай на экран и боковые кнопки. Зажми верхнюю кнопку и задай вопрос голосом — Пип услышит и ответит вслух.</p>
+        </div>
+        <a href="/simulator/" target="_blank" rel="noopener"><button type="button">Открыть во весь экран</button></a>
+      </div>
+      <iframe id="simFrame" title="KeyPet 3D Simulator" allow="microphone; autoplay" style="width:100%;height:76vh;min-height:620px;border:1px solid var(--line);border-radius:16px;background:#131417;"></iframe>
+    </section>
+
+    <section data-tab="ai" hidden>
+      <div class="head"><div>
+        <h2>Пип AI Агент (на базе Gemini)</h2>
+        <p>Интеллектуальный компаньон Пип. Задавайте вопросы, просите советов или общайтесь с Пипом в режиме реального времени.</p>
+      </div></div>
+      <div class="cards">
+        <div class="card wide">
+          <h3>Чат с Пипом</h3>
+          <div id="panelAiChat" style="background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:16px;height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
+            <div style="color:var(--dim);">Привет! Я Пип. Спроси меня о чём-нибудь, и я отвечу с помощью интеллекта Gemini.</div>
+          </div>
+          <div class="row">
+            <input type="text" id="panelAiInput" placeholder="Введите сообщение для Пипа..." style="flex:1">
+            <button class="main" id="panelAiSend">Спросить</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section data-tab="settings">
       <div class="head"><div>
@@ -226,6 +258,46 @@ details p{margin:8px 0 0}
             </select></div>
           <p class="muted">Коды, пароли и банки брелок не сохраняет ни в каком режиме.</p>
           <p class="muted"><b style="color:var(--text)">Подключить iPhone:</b> Настройки → Bluetooth → Pip, затем подтверди код на брелоке верхней кнопкой.</p>
+        </div>
+
+        <div class="card wide">
+          <h3>Глаза Пипа</h3>
+          <div class="badge">
+            <div>
+              <div class="fields">
+                <div>
+                  <label for="eyeShapeSelect">Форма глаз</label>
+                  <select id="eyeShapeSelect">
+                    <option value="default">Обычные (Пип)</option>
+                    <option value="hearts">Сердечки</option>
+                    <option value="stars">Звёздочки</option>
+                    <option value="retro">Ретро-точки</option>
+                    <option value="cat">Кошачьи</option>
+                    <option value="arcs">Счастливые дуги</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="eyeColorInput">Цвет глаз</label>
+                  <div class="row" style="gap:8px;min-height:44px">
+                    <div id="panelEyeSwatches" class="row" style="gap:6px"></div>
+                    <input type="color" id="eyeColorInput" value="#ffffff" style="width:42px;height:36px;padding:2px;background:#0d0d0f;border:1px solid var(--line);border-radius:8px;cursor:pointer;">
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:12px">
+                <label for="moodIntervalInput">Смена эмоции каждые</label>
+                <div class="range"><input type="range" id="moodIntervalInput" min="1" max="30" step="1" value="5"><output id="moodIntervalOut">5 с</output></div>
+              </div>
+              <div style="margin-top:10px">
+                <label for="lookIntervalInput">Смена взгляда каждые</label>
+                <div class="range"><input type="range" id="lookIntervalInput" min="1" max="30" step="0.5" value="2"><output id="lookIntervalOut">2 с</output></div>
+              </div>
+              <p class="muted" style="margin-top:10px">Изменения сразу применяются в 3D-симуляторе и сохраняются в браузере.</p>
+            </div>
+            <div class="preview" style="padding:0;background:#000" aria-label="Предпросмотр глаз Пипа">
+              <canvas id="eyePreview" width="150" height="150" style="width:100%;height:100%;display:block;border-radius:50%"></canvas>
+            </div>
+          </div>
         </div>
 
         <div class="card wide">
@@ -429,12 +501,140 @@ $('theme').onchange = e => send('theme ' + e.target.value);
 $('privacy').onchange = e => send('privacy ' + e.target.value);
 $('feats').onchange = e => send(`feat ${e.target.id.slice(1)} ${e.target.checked ? 1 : 0}`);
 
+/* ---------- Eye customization (synced with 3D simulator) ---------- */
+const EYE_PRESETS = ['#ffffff', '#6ee7d2', '#ff5a1f', '#ff5f87', '#ffd60a', '#34c759', '#bf5af2'];
+let curEyeShape = localStorage.getItem('keypet.eyeShape') || 'default';
+let curEyeColor = localStorage.getItem('keypet.eyeColor') || '#ffffff';
+let curMoodIntervalSec = Math.max(1, Math.min(30, Number(localStorage.getItem('keypet.moodIntervalSec')) || 5));
+let curLookIntervalSec = Math.max(1, Math.min(30, Number(localStorage.getItem('keypet.lookIntervalSec')) || 2));
+
+function drawEyePreview() {
+  const canvas = $('eyePreview');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = curEyeColor;
+  ctx.strokeStyle = curEyeColor;
+
+  const drawOne = (ex, isRight) => {
+    const ey = H / 2;
+    if (curEyeShape === 'hearts') {
+      ctx.save(); ctx.translate(ex, ey); ctx.scale(0.54, 0.54);
+      ctx.beginPath();
+      ctx.moveTo(0, 28);
+      ctx.bezierCurveTo(-40, 4, -40, -30, -15, -30);
+      ctx.bezierCurveTo(-2, -30, 0, -14, 0, -14);
+      ctx.bezierCurveTo(0, -14, 2, -30, 15, -30);
+      ctx.bezierCurveTo(40, -30, 40, 4, 0, 28);
+      ctx.fill(); ctx.restore();
+    } else if (curEyeShape === 'stars') {
+      ctx.save(); ctx.translate(ex, ey);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 22 : 9.5;
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    } else if (curEyeShape === 'retro') {
+      const N = 11, cell = 3.2, gap = 0.8, step = cell + gap;
+      const sx = ex - (N * step - gap) / 2, sy = ey - (N * step - gap) / 2;
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const dx = c - 5, dy = r - 5;
+        if (dx * dx + dy * dy > 29) continue;
+        const inPup = dx * dx + dy * dy <= 2.1;
+        if (inPup && !(c === 4 && r === 4)) continue;
+        ctx.fillStyle = curEyeColor;
+        ctx.beginPath(); ctx.roundRect(sx + c * step, sy + r * step, cell, cell, 1); ctx.fill();
+      }
+    } else if (curEyeShape === 'cat') {
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(isRight ? -0.18 : 0.18);
+      ctx.beginPath(); ctx.ellipse(0, 0, 18, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-2, -5, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (curEyeShape === 'arcs') {
+      ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(ex, ey + 8, 16, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.ellipse(ex, ey, 19, 21, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#070709';
+      ctx.beginPath(); ctx.arc(ex + 2, ey, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex - 1, ey - 3, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  drawOne(W / 2 - 27, false);
+  drawOne(W / 2 + 27, true);
+}
+
+function applyEyeStyle(shape, color) {
+  curEyeShape = shape;
+  curEyeColor = color;
+  localStorage.setItem('keypet.eyeShape', shape);
+  localStorage.setItem('keypet.eyeColor', color);
+  $('eyeShapeSelect').value = shape;
+  $('eyeColorInput').value = /^#[0-9a-f]{6}$/i.test(color) ? color : '#ffffff';
+  [...$('panelEyeSwatches').children].forEach(b => {
+    b.style.outline = b.dataset.color.toLowerCase() === color.toLowerCase() ? '2px solid #fff' : 'none';
+    b.style.outlineOffset = '2px';
+  });
+  drawEyePreview();
+  const simWin = $('simFrame')?.contentWindow;
+  if (simWin) simWin.postMessage({ type: 'pip-eyes', shape, color }, '*');
+}
+
+EYE_PRESETS.forEach(hex => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.color = hex;
+  b.title = hex;
+  b.style.cssText = `width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;background:${hex};border:1px solid var(--line);`;
+  b.onclick = () => applyEyeStyle(curEyeShape, hex);
+  $('panelEyeSwatches').append(b);
+});
+$('eyeShapeSelect').onchange = e => applyEyeStyle(e.target.value, curEyeColor);
+$('eyeColorInput').oninput = e => applyEyeStyle(curEyeShape, e.target.value);
+function applyMoodInterval(sec) {
+  curMoodIntervalSec = Math.max(1, Math.min(30, Number(sec) || 5));
+  localStorage.setItem('keypet.moodIntervalSec', String(curMoodIntervalSec));
+  $('moodIntervalInput').value = String(curMoodIntervalSec);
+  $('moodIntervalOut').textContent = curMoodIntervalSec + ' с';
+  const simWin = $('simFrame')?.contentWindow;
+  if (simWin) simWin.postMessage({ type: 'pip-mood-interval', seconds: curMoodIntervalSec }, '*');
+}
+function applyLookInterval(sec) {
+  curLookIntervalSec = Math.max(1, Math.min(30, Number(sec) || 2));
+  localStorage.setItem('keypet.lookIntervalSec', String(curLookIntervalSec));
+  $('lookIntervalInput').value = String(curLookIntervalSec);
+  $('lookIntervalOut').textContent = curLookIntervalSec + ' с';
+  const simWin = $('simFrame')?.contentWindow;
+  if (simWin) simWin.postMessage({ type: 'pip-look-interval', seconds: curLookIntervalSec }, '*');
+}
+$('moodIntervalInput').oninput = e => applyMoodInterval(e.target.value);
+$('lookIntervalInput').oninput = e => applyLookInterval(e.target.value);
+addEventListener('storage', e => {
+  if (e.key === 'keypet.eyeShape' && e.newValue) applyEyeStyle(e.newValue, curEyeColor);
+  if (e.key === 'keypet.eyeColor' && e.newValue) applyEyeStyle(curEyeShape, e.newValue);
+  if (e.key === 'keypet.moodIntervalSec' && e.newValue) applyMoodInterval(e.newValue);
+  if (e.key === 'keypet.lookIntervalSec' && e.newValue) applyLookInterval(e.newValue);
+});
+applyEyeStyle(curEyeShape, curEyeColor);
+applyMoodInterval(curMoodIntervalSec);
+applyLookInterval(curLookIntervalSec);
+
 /* ---------- tabs ---------- */
 $('tabs').onclick = e => {
   const t = e.target.dataset.tab;
   if (!t) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('section[data-tab]').forEach(s => s.hidden = s.dataset.tab !== t);
+  if (t === 'sim' && !$('simFrame').src) $('simFrame').src = '/simulator/';
 };
 $('openDebug').onclick = async () => { await closePort(); state('Отладка открыта в новой вкладке', false); window.open('debug.html', '_blank'); };
 $('devOn').onclick = () => send('dev 1');
@@ -489,6 +689,42 @@ $('flash').onclick = async () => {
   }
   $('flash').disabled = false;
 };
+
+const sendPanelAi = async () => {
+  const input = $('panelAiInput');
+  const chat = $('panelAiChat');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+
+  const u = document.createElement('div');
+  u.style.cssText = 'align-self:flex-end;background:var(--raised);padding:10px 14px;border-radius:10px;max-width:80%;';
+  u.textContent = q;
+  chat.appendChild(u);
+  chat.scrollTop = chat.scrollHeight;
+
+  const p = document.createElement('div');
+  p.style.cssText = 'align-self:flex-start;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:10px;max-width:80%;color:var(--acc);';
+  p.textContent = 'Пип думает...';
+  chat.appendChild(p);
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const res = await fetch('/api/ai-agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: q, mood: $('mood').textContent || 'спокойный' })
+    });
+    const data = await res.json();
+    p.textContent = data.text || data.error || 'Ошибка';
+  } catch {
+    p.textContent = 'Нет связи с ИИ-агентом.';
+  }
+  chat.scrollTop = chat.scrollHeight;
+};
+
+$('panelAiSend').onclick = sendPanelAi;
+$('panelAiInput').onkeydown = e => { if (e.key === 'Enter') sendPanelAi(); };
 </script>
 </body>
 </html>
