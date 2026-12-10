@@ -89,7 +89,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .link.head-row span{font-size:12px;color:var(--dim)}
 
 .range{display:flex;align-items:center;gap:12px}
-.range output{font:600 14px var(--mono);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.range input[type=range]:disabled{opacity:.35;cursor:not-allowed}
+.range output{font:600 14px var(--mono);min-width:54px;text-align:right;font-variant-numeric:tabular-nums}
+.range .rnd-btn{min-height:32px;padding:5px 10px;font-size:12px;border-radius:8px;flex:0 0 auto}
+.range .rnd-btn.on{background:var(--acc);border-color:var(--acc);color:#000}
 .toggles{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .toggle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .toggle small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
@@ -286,11 +289,11 @@ details p{margin:8px 0 0}
               </div>
               <div style="margin-top:12px">
                 <label for="moodIntervalInput">Смена эмоции каждые</label>
-                <div class="range"><input type="range" id="moodIntervalInput" min="1" max="30" step="1" value="5"><output id="moodIntervalOut">5 с</output></div>
+                <div class="range"><input type="range" id="moodIntervalInput" min="1" max="30" step="1" value="5"><output id="moodIntervalOut">5 с</output><button type="button" id="moodRandomBtn" class="rnd-btn" title="Отключить бегунок и менять эмоции в случайное время">Рандом</button></div>
               </div>
               <div style="margin-top:10px">
                 <label for="lookIntervalInput">Смена взгляда каждые</label>
-                <div class="range"><input type="range" id="lookIntervalInput" min="1" max="30" step="0.5" value="2"><output id="lookIntervalOut">2 с</output></div>
+                <div class="range"><input type="range" id="lookIntervalInput" min="1" max="30" step="0.5" value="2"><output id="lookIntervalOut">2 с</output><button type="button" id="lookRandomBtn" class="rnd-btn" title="Отключить бегунок и менять взгляд в случайное время">Рандом</button></div>
               </div>
               <p class="muted" style="margin-top:10px">Изменения сразу применяются в 3D-симуляторе и сохраняются в браузере.</p>
             </div>
@@ -507,6 +510,8 @@ let curEyeShape = localStorage.getItem('keypet.eyeShape') || 'default';
 let curEyeColor = localStorage.getItem('keypet.eyeColor') || '#ffffff';
 let curMoodIntervalSec = Math.max(1, Math.min(30, Number(localStorage.getItem('keypet.moodIntervalSec')) || 5));
 let curLookIntervalSec = Math.max(1, Math.min(30, Number(localStorage.getItem('keypet.lookIntervalSec')) || 2));
+let curMoodRandom = localStorage.getItem('keypet.moodRandom') === '1';
+let curLookRandom = localStorage.getItem('keypet.lookRandom') === '1';
 
 function drawEyePreview() {
   const canvas = $('eyePreview');
@@ -545,28 +550,18 @@ function drawEyePreview() {
       for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
         const dx = c - 5, dy = r - 5;
         if (dx * dx + dy * dy > 29) continue;
-        const inPup = dx * dx + dy * dy <= 2.1;
-        if (inPup && !(c === 4 && r === 4)) continue;
         ctx.fillStyle = curEyeColor;
         ctx.beginPath(); ctx.roundRect(sx + c * step, sy + r * step, cell, cell, 1); ctx.fill();
       }
     } else if (curEyeShape === 'cat') {
       ctx.save(); ctx.translate(ex, ey); ctx.rotate(isRight ? -0.18 : 0.18);
       ctx.beginPath(); ctx.ellipse(0, 0, 18, 22, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 15, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(-2, -5, 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     } else if (curEyeShape === 'arcs') {
       ctx.lineWidth = 5.5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(ex, ey + 8, 16, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.ellipse(ex, ey, 19, 21, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#070709';
-      ctx.beginPath(); ctx.arc(ex + 2, ey, 8.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(ex - 1, ey - 3, 2.8, 0, Math.PI * 2); ctx.fill();
     }
   };
   drawOne(W / 2 - 27, false);
@@ -604,7 +599,9 @@ function applyMoodInterval(sec) {
   curMoodIntervalSec = Math.max(1, Math.min(30, Number(sec) || 5));
   localStorage.setItem('keypet.moodIntervalSec', String(curMoodIntervalSec));
   $('moodIntervalInput').value = String(curMoodIntervalSec);
-  $('moodIntervalOut').textContent = curMoodIntervalSec + ' с';
+  $('moodIntervalInput').disabled = curMoodRandom;
+  $('moodIntervalOut').textContent = curMoodRandom ? 'рандом' : (curMoodIntervalSec + ' с');
+  $('moodRandomBtn').classList.toggle('on', curMoodRandom);
   const simWin = $('simFrame')?.contentWindow;
   if (simWin) simWin.postMessage({ type: 'pip-mood-interval', seconds: curMoodIntervalSec }, '*');
 }
@@ -612,17 +609,37 @@ function applyLookInterval(sec) {
   curLookIntervalSec = Math.max(1, Math.min(30, Number(sec) || 2));
   localStorage.setItem('keypet.lookIntervalSec', String(curLookIntervalSec));
   $('lookIntervalInput').value = String(curLookIntervalSec);
-  $('lookIntervalOut').textContent = curLookIntervalSec + ' с';
+  $('lookIntervalInput').disabled = curLookRandom;
+  $('lookIntervalOut').textContent = curLookRandom ? 'рандом' : (curLookIntervalSec + ' с');
+  $('lookRandomBtn').classList.toggle('on', curLookRandom);
   const simWin = $('simFrame')?.contentWindow;
   if (simWin) simWin.postMessage({ type: 'pip-look-interval', seconds: curLookIntervalSec }, '*');
 }
+function applyMoodRandom(on) {
+  curMoodRandom = !!on;
+  localStorage.setItem('keypet.moodRandom', curMoodRandom ? '1' : '0');
+  applyMoodInterval(curMoodIntervalSec);
+  const simWin = $('simFrame')?.contentWindow;
+  if (simWin) simWin.postMessage({ type: 'pip-mood-random', random: curMoodRandom }, '*');
+}
+function applyLookRandom(on) {
+  curLookRandom = !!on;
+  localStorage.setItem('keypet.lookRandom', curLookRandom ? '1' : '0');
+  applyLookInterval(curLookIntervalSec);
+  const simWin = $('simFrame')?.contentWindow;
+  if (simWin) simWin.postMessage({ type: 'pip-look-random', random: curLookRandom }, '*');
+}
 $('moodIntervalInput').oninput = e => applyMoodInterval(e.target.value);
 $('lookIntervalInput').oninput = e => applyLookInterval(e.target.value);
+$('moodRandomBtn').onclick = () => applyMoodRandom(!curMoodRandom);
+$('lookRandomBtn').onclick = () => applyLookRandom(!curLookRandom);
 addEventListener('storage', e => {
   if (e.key === 'keypet.eyeShape' && e.newValue) applyEyeStyle(e.newValue, curEyeColor);
   if (e.key === 'keypet.eyeColor' && e.newValue) applyEyeStyle(curEyeShape, e.newValue);
   if (e.key === 'keypet.moodIntervalSec' && e.newValue) applyMoodInterval(e.newValue);
   if (e.key === 'keypet.lookIntervalSec' && e.newValue) applyLookInterval(e.newValue);
+  if (e.key === 'keypet.moodRandom') applyMoodRandom(e.newValue === '1');
+  if (e.key === 'keypet.lookRandom') applyLookRandom(e.newValue === '1');
 });
 applyEyeStyle(curEyeShape, curEyeColor);
 applyMoodInterval(curMoodIntervalSec);
