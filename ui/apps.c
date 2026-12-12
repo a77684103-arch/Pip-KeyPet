@@ -1,6 +1,7 @@
 /* The menu's apps. Each one builds its screen in open() and cleans its timers in close().
    Colours, fonts, the clock face and the meters come from the current theme (theme.h). */
 #include "doodle.h"
+#include "face.h"
 #include "maze.h"
 #include "mic.h"
 #include "phone.h"
@@ -715,7 +716,7 @@ static void care_sound(lv_event_t *e)
     if (voice_volume() > 0) voice_say(VOICE_HAPPY);
 }
 
-static void care_feed(lv_event_t *e) { (void)e; pip_action(PIP_ACT_FEED); shell_home(); }
+static void care_feed(lv_event_t *e) { (void)e; pip_action(PIP_ACT_FEED); care_tick(NULL); }
 static void care_play(lv_event_t *e) { (void)e; pip_action(PIP_ACT_PLAY); shell_home(); }
 
 static void care_open_term(lv_obj_t *scr, const char *const *names)
@@ -1144,22 +1145,49 @@ static void mz_close(void)
     if (mz.solved) pip_action(PIP_ACT_PLAY); /* playing with him counts */
 }
 
-/* ================= stopwatch: top button starts and marks laps, bottom resets; tap pauses ================= */
+/* ================= stopwatch: 3 buttons (start, pause, reset) ================= */
 
-#define MAX_LAPS 99
 static struct {
     bool running;
     uint32_t start, acc; /* ms: when it last started, and what came before */
-    uint32_t laps[MAX_LAPS];
-    int n;
-    lv_obj_t *time, *cs, *list;
+    lv_obj_t *time, *cs, *btn_start, *btn_pause, *btn_reset;
     lv_timer_t *ui;
-    lv_obj_t *grid, *lap_rows[3], *foot; /* terminal */
+    lv_obj_t *grid, *foot; /* terminal */
     th_cell_t tc[147];
     int drawn;
 } sw;
 
 static uint32_t sw_elapsed(void) { return sw.acc + (sw.running ? lv_tick_elaps(sw.start) : 0); }
+
+static void sw_draw(lv_timer_t *t);
+
+static void sw_start_cb(lv_event_t *e)
+{
+    (void)e;
+    if (!sw.running) {
+        sw.start = lv_tick_get();
+        sw.running = true;
+    }
+    sw_draw(NULL);
+}
+
+static void sw_pause_cb(lv_event_t *e)
+{
+    (void)e;
+    if (sw.running) {
+        sw.acc = sw_elapsed();
+        sw.running = false;
+    }
+    sw_draw(NULL);
+}
+
+static void sw_reset_cb(lv_event_t *e)
+{
+    (void)e;
+    sw.running = false;
+    sw.acc = 0;
+    sw_draw(NULL);
+}
 
 static void sw_draw_term(void)
 {
@@ -1168,19 +1196,13 @@ static void sw_draw_term(void)
     snprintf(t, sizeof t, "%02u:%02u", (unsigned)(e / 60000 % 100), (unsigned)(e / 1000 % 60));
     th_blocks_show(sw.grid, sw.tc, t, sw.running || !e ? th->text : th->dim);
     lv_label_set_text_fmt(sw.cs, ".%02u", (unsigned)(e / 10 % 100));
-    int state = sw.n * 4 + sw.running * 2 + (e > 0);
+    int state = sw.running * 2 + (e > 0);
     if (state == sw.drawn) return;
     sw.drawn = state;
-    for (int k = 0; k < 3; k++) { /* the last three laps, newest first */
-        int i = sw.n - 1 - k;
-        if (i < 0) { lv_label_set_text(sw.lap_rows[k], ""); continue; }
-        uint32_t lap = sw.laps[i] - (i ? sw.laps[i - 1] : 0);
-        char key[16];
-        snprintf(key, sizeof key, "кр %02d", i + 1);
-        snprintf(t, sizeof t, "%02u:%02u.%02u", (unsigned)(lap / 60000), (unsigned)(lap / 1000 % 60), (unsigned)(lap / 10 % 100));
-        th_leader(sw.lap_rows[k], key, t, 234);
-    }
-    lv_label_set_text(sw.foot, th_label(sw.running ? TH_UP " круг   " TH_DOWN " сброс" : e ? TH_UP " дальше   " TH_DOWN " сброс"
+    if (sw.btn_start) lv_obj_set_state(sw.btn_start, LV_STATE_DISABLED, sw.running);
+    if (sw.btn_pause) lv_obj_set_state(sw.btn_pause, LV_STATE_DISABLED, !sw.running);
+    if (sw.btn_reset) lv_obj_set_state(sw.btn_reset, LV_STATE_DISABLED, !sw.running && e == 0);
+    lv_label_set_text(sw.foot, th_label(sw.running ? TH_UP " пауза   " TH_DOWN " сброс" : e ? TH_UP " старт   " TH_DOWN " сброс"
                                                                                        : TH_UP " старт   " TH_DOWN " назад"));
 }
 
@@ -1192,65 +1214,61 @@ static void sw_draw(lv_timer_t *t)
     uint32_t e = sw_elapsed();
     lv_label_set_text_fmt(sw.time, "%02u:%02u", (unsigned)(e / 60000 % 100), (unsigned)(e / 1000 % 60));
     lv_label_set_text_fmt(sw.cs, ".%02u", (unsigned)(e / 10 % 100));
-    char buf[160] = "", line[48];
-    for (int i = sw.n - 1; i >= 0 && i >= sw.n - 3; i--) { /* the last three laps, newest first */
-        uint32_t lap = sw.laps[i] - (i ? sw.laps[i - 1] : 0);
-        snprintf(line, sizeof line, "%sкруг %d   %02u:%02u.%02u", buf[0] ? "\n" : "", i + 1, (unsigned)(lap / 60000),
-                 (unsigned)(lap / 1000 % 60), (unsigned)(lap / 10 % 100));
-        strncat(buf, line, sizeof buf - strlen(buf) - 1);
-    }
-    lv_label_set_text(sw.list, th_label(buf));
     lv_obj_set_style_text_color(sw.time, lv_color_hex(sw.running || !e ? th->text : th->dim), 0);
+    int state = sw.running * 2 + (e > 0);
+    if (state != sw.drawn) {
+        sw.drawn = state;
+        if (sw.btn_start) lv_obj_set_state(sw.btn_start, LV_STATE_DISABLED, sw.running);
+        if (sw.btn_pause) lv_obj_set_state(sw.btn_pause, LV_STATE_DISABLED, !sw.running);
+        if (sw.btn_reset) lv_obj_set_state(sw.btn_reset, LV_STATE_DISABLED, !sw.running && e == 0);
+    }
 }
 
 static bool sw_button(int id)
 {
-    if (id == PIP_BTN_PWR) { /* start, then a lap mark every press */
-        if (!sw.running) sw.start = lv_tick_get(), sw.running = true;
-        else if (sw.n < MAX_LAPS) sw.laps[sw.n++] = sw_elapsed();
-    } else { /* reset, or leave once there is nothing to reset */
-        if (!sw.running && !sw_elapsed()) return false;
-        sw.running = false, sw.acc = 0, sw.n = 0;
+    if (id == PIP_BTN_PWR) {
+        if (!sw.running) sw_start_cb(NULL);
+        else sw_pause_cb(NULL);
+        return true;
     }
-    sw_draw(NULL);
+    if (!sw.running && !sw_elapsed()) return false;
+    sw_reset_cb(NULL);
     return true;
-}
-
-static void sw_tap(lv_event_t *e) /* pause and go on */
-{
-    (void)e;
-    if (sw.running) sw.acc = sw_elapsed(), sw.running = false;
-    else if (sw.acc) sw.start = lv_tick_get(), sw.running = true;
-    sw_draw(NULL);
 }
 
 static void sw_open(lv_obj_t *scr)
 {
+    sw.drawn = -1;
     if (TH_TERMINAL) {
         th_header(scr, "пип-01 // секундомер", 40);
-        th_blocks(sw.tc, 97, 97, "00:00", 11, 9);
+        th_blocks(sw.tc, 97, 94, "00:00", 11, 9);
         sw.grid = th_cells(scr, sw.tc, 147);
         sw.time = sw.grid; /* "open" */
-        sw.cs = th_text_at(scr, th->body, th->dim, "", -1, 186);
-        const uint32_t ink[3] = {th->text, th->dim, th->mute};
-        for (int k = 0; k < 3; k++) sw.lap_rows[k] = th_text_at(scr, th->tiny, ink[k], "", 116, 237 + k * 26);
-        th_text_at(scr, th->tiny, th->mute, "тап: пауза", -1, 341);
-        sw.foot = th_footer(scr, "", 367);
-        sw.drawn = -1;
-        lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(scr, sw_tap, LV_EVENT_SHORT_CLICKED, NULL);
+        sw.cs = th_text_at(scr, th->body, th->dim, "", -1, 184);
+        sw.btn_start = th_button_at(scr, 58, 250, 110, "Старт", true, sw_start_cb);
+        sw.btn_pause = th_button_at(scr, 178, 250, 110, "Пауза", false, sw_pause_cb);
+        sw.btn_reset = th_button_at(scr, 298, 250, 110, "Сброс", false, sw_reset_cb);
+        sw.foot = th_footer(scr, "", 340);
         sw_draw(NULL);
         sw.ui = lv_timer_create(sw_draw, 33, NULL);
         return;
     }
     sw.time = th_text(scr, th->digits, th->text, "");
-    lv_obj_align(sw.time, LV_ALIGN_CENTER, 0, -60);
+    lv_obj_align(sw.time, LV_ALIGN_CENTER, 0, -68);
     sw.cs = th_text(scr, th->body, th->dim, "");
-    lv_obj_align(sw.cs, LV_ALIGN_CENTER, 0, 4);
-    sw.list = th_text(scr, th->small, th->text, "");
-    lv_obj_align(sw.list, LV_ALIGN_CENTER, 0, 74);
-    lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(scr, sw_tap, LV_EVENT_SHORT_CLICKED, NULL);
+    lv_obj_align(sw.cs, LV_ALIGN_CENTER, 0, -4);
+    sw.btn_start = th_button(scr, "Старт", true, sw_start_cb);
+    lv_obj_set_size(sw.btn_start, 108, 56);
+    lv_obj_set_style_pad_hor(sw.btn_start, 8, 0);
+    lv_obj_align(sw.btn_start, LV_ALIGN_CENTER, -118, 78);
+    sw.btn_pause = th_button(scr, "Пауза", false, sw_pause_cb);
+    lv_obj_set_size(sw.btn_pause, 108, 56);
+    lv_obj_set_style_pad_hor(sw.btn_pause, 8, 0);
+    lv_obj_align(sw.btn_pause, LV_ALIGN_CENTER, 0, 78);
+    sw.btn_reset = th_button(scr, "Сброс", false, sw_reset_cb);
+    lv_obj_set_size(sw.btn_reset, 108, 56);
+    lv_obj_set_style_pad_hor(sw.btn_reset, 8, 0);
+    lv_obj_align(sw.btn_reset, LV_ALIGN_CENTER, 118, 78);
     sw_draw(NULL);
     sw.ui = lv_timer_create(sw_draw, 33, NULL);
 }
@@ -1258,7 +1276,7 @@ static void sw_open(lv_obj_t *scr)
 static void sw_close(void)
 {
     lv_timer_delete(sw.ui);
-    sw.time = NULL;
+    sw.time = sw.cs = sw.btn_start = sw.btn_pause = sw.btn_reset = sw.grid = sw.foot = NULL;
 }
 
 /* ================= badge: the name, big; a tap or the top button changes the layout ================= */
@@ -1475,112 +1493,58 @@ static void nz_open(lv_obj_t *scr)
     nz_update(NULL);
 }
 
-/* ================= style: pick a theme ================= */
-
-static void style_apply(void *i) { shell_set_theme((int)(intptr_t)i); }
-static void style_pick(lv_event_t *e) { lv_async_call(style_apply, lv_event_get_user_data(e)); } /* after this screen is gone */
-
-/* the themes on offer (some are hidden for now), in order */
-static struct { int focus, n, ids[TH_COUNT]; lv_obj_t *rows[TH_COUNT], *labels[TH_COUNT], *cursors[TH_COUNT]; th_cell_t swatch[TH_COUNT * 3]; } st;
-
-static void style_list(void)
-{
-    st.n = 0;
-    for (int i = 0; i < TH_COUNT; i++)
-        if (!themes[i].hidden) st.ids[st.n++] = i;
-}
-
-static void style_show(void) /* terminal: the focus is the inverted row, [X] the theme in use */
-{
-    for (int k = 0; k < st.n; k++) {
-        int i = st.ids[k];
-        bool f = i == st.focus;
-        char t[48];
-        snprintf(t, sizeof t, "[%s] %s", i == theme_index() ? "X" : " ", themes[i].name);
-        lv_label_set_text(st.labels[k], th_label(t));
-        lv_obj_set_style_text_color(st.labels[k], lv_color_hex(f ? th->bg : th->dim), 0);
-        lv_obj_set_style_bg_opa(st.rows[k], f ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        lv_obj_set_flag(st.cursors[k], LV_OBJ_FLAG_HIDDEN, !f);
-    }
-}
-
-static void style_row(lv_event_t *e) /* tap moves the focus; tap the focused row to apply it */
-{
-    int i = (int)(intptr_t)lv_event_get_user_data(e);
-    if (i == st.focus) lv_async_call(style_apply, (void *)(intptr_t)i);
-    else st.focus = i, style_show();
-}
-
-static bool style_button(int id)
-{
-    if (!TH_TERMINAL || id != PIP_BTN_PWR) return false;
-    lv_async_call(style_apply, (void *)(intptr_t)st.focus);
-    return true;
-}
-
-static void style_open_term(lv_obj_t *scr)
-{
-    th_header(scr, "пип-01 // стиль", 40);
-    st.focus = theme_index();
-    style_list();
-    for (int k = 0; k < st.n; k++) {
-        int i = st.ids[k], y = 122 + (TH_COUNT - st.n) * 25 + k * 50; /* fewer rows sit in the middle */
-        lv_obj_t *r = st.rows[k] = th_box(scr, 92, y, 282, 44, 0, th->text);
-        lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(r, style_row, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-        lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
-        lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_pad_left(r, 16, 0);
-        lv_obj_set_style_pad_column(r, 6, 0);
-        st.labels[k] = th_text(r, th->small, th->dim, "");
-        st.cursors[k] = th_cursor(r, 12, 16, th->bg);
-        /* the theme's own background and accent, framed */
-        st.swatch[k * 3] = (th_cell_t){384, (int16_t)(y + 9), 24, 26, th->mute};
-        st.swatch[k * 3 + 1] = (th_cell_t){386, (int16_t)(y + 11), 9, 22, themes[i].bg};
-        st.swatch[k * 3 + 2] = (th_cell_t){397, (int16_t)(y + 11), 9, 22, themes[i].accent};
-    }
-    th_cells(scr, st.swatch, st.n * 3);
-    th_text_at(scr, th->tiny, th->mute, "лицо пипа не меняется", -1, 331);
-    th_footer(scr, TH_UP " применить   " TH_DOWN " назад", 371);
-    style_show();
-}
-
-static void style_open(lv_obj_t *scr)
-{
-    if (TH_TERMINAL) { style_open_term(scr); return; }
-    lv_obj_t *title = th_text(scr, th->body, th->text, "Стиль");
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 50);
-    style_list();
-    for (int k = 0; k < st.n; k++) {
-        int i = st.ids[k];
-        lv_obj_t *b = th_button(scr, themes[i].name, i == theme_index(), style_pick);
-        lv_obj_remove_event_cb(b, style_pick);
-        lv_obj_add_event_cb(b, style_pick, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-        lv_obj_set_width(b, 240);
-        lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 108 + k * 66);
-    }
-}
-
-/* ================= games: a list of its own in the menu ================= */
+/* ================= games: pill-card gallery fallback ================= */
 
 static void games_go(void *id) { shell_open(id); }
 static void games_pick(lv_event_t *e) { lv_async_call(games_go, lv_event_get_user_data(e)); } /* after this screen is gone */
 
 static void games_open(lv_obj_t *scr)
 {
-    th_header(scr, "пип-01 // игры", 40);
-    int n = 0;
-    for (int i = app_count; i < app_total; i++) n += apps[i].group && !strcmp(apps[i].group, "games");
-    int pitch = n > 5 ? 52 : 60, y = SCR / 2 - n * pitch / 2 + 8, k = 0;
+    static lv_draw_buf_t *meds[10];
+    lv_obj_t *list = lv_obj_create(scr);
+    lv_obj_remove_style_all(list);
+    lv_obj_set_size(list, SCR, SCR);
+    lv_obj_set_scroll_dir(list, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_OFF);
+    int k = 0;
     for (int i = app_count; i < app_total; i++) {
         if (!apps[i].group || strcmp(apps[i].group, "games")) continue;
-        lv_obj_t *r = th_box(scr, 40, y + k * pitch, SCR - 80, pitch - 4, th->radius, th->bg);
-        lv_obj_set_style_bg_opa(r, LV_OPA_TRANSP, 0);
-        lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(r, games_pick, LV_EVENT_CLICKED, (void *)apps[i].id);
-        lv_obj_center(th_text(r, th->body, th->text, apps[i].name));
+        int y = 54 + k * 96;
+        lv_obj_t *card = lv_obj_create(list);
+        lv_obj_remove_style_all(card);
+        lv_obj_set_size(card, 392, 84);
+        lv_obj_set_pos(card, (SCR - 392) / 2, y);
+        lv_obj_set_style_radius(card, 38, 0);
+        lv_obj_set_style_bg_color(card, lv_color_hex(0x1E1E21), 0);
+        lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(card, 1, 0);
+        lv_obj_set_style_border_color(card, lv_color_hex(0x2C2C31), 0);
+        lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(card, games_pick, LV_EVENT_CLICKED, (void *)apps[i].id);
+        if (k < 10) {
+            if (!meds[k]) {
+                meds[k] = lv_draw_buf_create(58, 58, LV_COLOR_FORMAT_ARGB8888, 0);
+                if (meds[k]) doodle_medallion(apps[i].icon, apps[i].color ? apps[i].color : 0x8AA4FF, 0x141416, (uint32_t *)meds[k]->data, 58);
+            }
+            if (meds[k]) {
+                lv_obj_t *im = lv_image_create(card);
+                lv_image_set_src(im, meds[k]);
+                lv_obj_set_pos(im, 13, 13);
+                lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
+            }
+        }
+        lv_obj_t *t = th_text(card, th->body, 0xF2F2F5, apps[i].name);
+        lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_LEFT, 0);
+        lv_obj_set_pos(t, 87, 13);
+        lv_obj_t *s = th_text(card, th->small, 0x8E8E93, apps[i].sub ? apps[i].sub : "");
+        lv_obj_set_style_text_align(s, LV_TEXT_ALIGN_LEFT, 0);
+        lv_obj_set_pos(s, 87, 46);
         k++;
     }
+    lv_obj_t *pad = lv_obj_create(list);
+    lv_obj_remove_style_all(pad);
+    lv_obj_set_size(pad, 10, 48);
+    lv_obj_set_pos(pad, 0, 54 + k * 96);
 }
 
 /* a shake for the toys: the jolt over gravity, with a rest so one shake is one throw */
@@ -1847,8 +1811,7 @@ static void e8_ask(void)
     lv_anim_start(&a);
 }
 
-static void e8_tap(lv_event_t *e) { (void)e; e8_ask(); }
-static bool e8_button(int id) { if (id != PIP_BTN_PWR) return false; e8_ask(); return true; }
+static bool e8_button(int id) { (void)id; return false; }
 static void e8_imu(float ax, float ay, float az, float dt) { if (jolt(ax, ay, az, dt, &e8.rest)) e8_ask(); }
 
 static void e8_close(void)
@@ -1866,14 +1829,14 @@ static float edge(float px, float py, float x1, float y1, float x2, float y2) /*
 static void e8_open(lv_obj_t *scr)
 {
     e8.rest = 0.5f, e8.asking = false;
-    /* the window of the ball: a dark disc; the triangle of the die inside, point down, drawn once */
-    lv_obj_t *b = e8.ball = th_box(scr, SCR / 2 - 190, SCR / 2 - 190, 380, 380, LV_RADIUS_CIRCLE, 0x0A0A1E);
-    lv_obj_set_style_border_width(b, 3, 0);
-    lv_obj_set_style_border_color(b, lv_color_hex(0x1E1E3C), 0);
-    lv_obj_t *disc = e8.eight = th_box(b, 190 - 80, 190 - 80, 160, 160, LV_RADIUS_CIRCLE, 0xF2F2F2);
+    /* fullscreen ball housing + large liquid window + crisp triangle */
+    lv_obj_t *b = e8.ball = th_box(scr, 0, 0, SCR, SCR, LV_RADIUS_CIRCLE, 0x0A0A1E);
+    lv_obj_set_style_border_width(b, 4, 0);
+    lv_obj_set_style_border_color(b, lv_color_hex(0x23264A), 0);
+    lv_obj_t *disc = e8.eight = th_box(b, SCR / 2 - 86, SCR / 2 - 86, 172, 172, LV_RADIUS_CIRCLE, 0xF2F2F2);
     lv_obj_t *n8 = th_text(disc, th->digits, 0x0A0A1E, "8");
     lv_obj_center(n8);
-    const int tw = 300, tht = 250;
+    const int tw = 316, tht = 264;
     if (!e8.tri_buf) {
         e8.tri_buf = lv_draw_buf_create(tw, tht, LV_COLOR_FORMAT_ARGB8888, 0);
         uint32_t *px = (uint32_t *)e8.tri_buf->data;
@@ -1887,15 +1850,13 @@ static void e8_open(lv_obj_t *scr)
     }
     e8.tri = lv_image_create(b);
     lv_image_set_src(e8.tri, e8.tri_buf);
-    lv_obj_align(e8.tri, LV_ALIGN_CENTER, 0, 12);
+    lv_obj_align(e8.tri, LV_ALIGN_CENTER, 0, 14);
     e8.says = th_text(e8.tri, th->small, 0xFFFFFF, "");
     lv_obj_set_width(e8.says, 190);
     lv_label_set_long_mode(e8.says, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_line_space(e8.says, 2, 0);
-    lv_obj_align(e8.says, LV_ALIGN_TOP_MID, 0, 26);
+    lv_obj_align(e8.says, LV_ALIGN_TOP_MID, 0, 28);
     lv_obj_add_flag(e8.tri, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(scr, e8_tap, LV_EVENT_CLICKED, NULL);
 }
 
 /* ================= heads or tails: tossed up, turning over, lands on one side ================= */
@@ -1920,10 +1881,10 @@ static void cn_exec(void *o, int32_t v)
     /* up and down in an arc while it turns over: seen edge-on it is a thin line, past that the other side.
        Squashed by its height, not a transform: a transform draws the coin into a layer every frame (~50 ms on the board) */
     float k = fmaxf(0.06f, fabsf(cosf(th_)));
-    int h = (int)(200 * k);
+    int h = (int)(240 * k);
     lv_obj_set_height(cn.coin, h);
-    lv_obj_set_y(cn.coin, SCR / 2 - 20 - h / 2 - (int32_t)(120 * 4 * t * (1 - t)));
-    for (int i = 0; i < 2; i++) lv_obj_set_height(cn.eyes[i], (int32_t)fmaxf(2, 46 * k)), lv_obj_set_y(cn.eyes[i], (int32_t)(70 * k));
+    lv_obj_set_y(cn.coin, SCR / 2 - 28 - h / 2 - (int32_t)(110 * 4 * t * (1 - t)));
+    for (int i = 0; i < 2; i++) lv_obj_set_height(cn.eyes[i], (int32_t)fmaxf(2, 54 * k)), lv_obj_set_y(cn.eyes[i], (int32_t)(84 * k));
     lv_obj_set_flag(cn.tails, LV_OBJ_FLAG_HIDDEN, true);
     int face = (cn.face + (int)((th_ + 1.5708f) / 3.14159f)) & 1;
     lv_obj_set_flag(cn.heads, LV_OBJ_FLAG_HIDDEN, face != 0);
@@ -1960,30 +1921,27 @@ static void cn_toss(void)
     lv_anim_start(&a);
 }
 
-static void cn_tap(lv_event_t *e) { (void)e; cn_toss(); }
-static bool cn_button(int id) { if (id != PIP_BTN_PWR) return false; cn_toss(); return true; }
+static bool cn_button(int id) { (void)id; return false; }
 static void cn_imu(float ax, float ay, float az, float dt) { if (jolt(ax, ay, az, dt, &cn.rest)) cn_toss(); }
 static void cn_close(void) { lv_anim_delete(&cn, cn_exec), cn.flying = false; }
 
 static void cn_open(lv_obj_t *scr)
 {
     cn.rest = 0.5f, cn.flying = false;
-    lv_obj_t *c = cn.coin = th_box(scr, SCR / 2 - 100, SCR / 2 - 120, 200, 200, LV_RADIUS_CIRCLE, 0xD9A441);
-    lv_obj_set_style_border_width(c, 10, 0);
+    lv_obj_t *c = cn.coin = th_box(scr, SCR / 2 - 120, SCR / 2 - 148, 240, 240, LV_RADIUS_CIRCLE, 0xD9A441);
+    lv_obj_set_style_border_width(c, 12, 0);
     lv_obj_set_style_border_color(c, lv_color_hex(0xB07F2A), 0);
     /* heads: Pip's own face; tails: a one */
-    cn.heads = th_box(c, 0, 0, 200, 200, 0, 0);
+    cn.heads = th_box(c, 0, 0, 240, 240, 0, 0);
     lv_obj_set_style_bg_opa(cn.heads, LV_OPA_TRANSP, 0);
-    for (int i = 0; i < 2; i++) cn.eyes[i] = th_box(cn.heads, 56 + i * 56, 70, 32, 46, LV_RADIUS_CIRCLE, 0x7A5517);
+    for (int i = 0; i < 2; i++) cn.eyes[i] = th_box(cn.heads, 68 + i * 68, 84, 36, 54, LV_RADIUS_CIRCLE, 0x7A5517);
     cn.tails = th_text(c, th->digits, 0x7A5517, "1");
     lv_obj_center(cn.tails);
     cn_show(cn.face);
     cn.word = th_text(scr, th->body, th->text, "");
-    lv_obj_align(cn.word, LV_ALIGN_TOP_MID, 0, 330);
+    lv_obj_align(cn.word, LV_ALIGN_TOP_MID, 0, 344);
     cn.tally = th_text(scr, th->tiny, th->dim, "");
-    lv_obj_align(cn.tally, LV_ALIGN_TOP_MID, 0, 374);
-    lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(scr, cn_tap, LV_EVENT_CLICKED, NULL);
+    lv_obj_align(cn.tally, LV_ALIGN_TOP_MID, 0, 386);
 }
 
 /* ================= a die in a cup: a shake drops it in, it knocks about and stops, then rises to show its face ================= */
@@ -2220,7 +2178,7 @@ static void dc_step(lv_timer_t *t)
     if (moved || dc.dirty) dc_show();
 }
 
-static bool dc_button(int id) { if (id != PIP_BTN_PWR) return false; dc_throw(0, 0); return true; }
+static bool dc_button(int id) { (void)id; return false; }
 static void dc_close(void) { if (dc.timer) lv_timer_delete(dc.timer), dc.timer = NULL; }
 
 static void dc_open(lv_obj_t *scr)
@@ -2270,45 +2228,250 @@ static void dc_open(lv_obj_t *scr)
     dc.timer = lv_timer_create(dc_step, 16, NULL);
 }
 
+/* ================= dino: Chrome T-Rex runner ================= */
+
+#define DINO_GROUND 306
+#define DINO_X 102
+
+static struct {
+    lv_obj_t *rex, *leg[2], *eye, *pebble[5], *cloud[2], *hud, *over, *hint;
+    struct { lv_obj_t *a, *b, *c; float x; int kind, y, w, h; bool on; } obs[2];
+    lv_timer_t *timer;
+    float y, vy, speed, dist, leg_t, pebble_x[5], cloud_x[2];
+    int score, hi, leg_f;
+    bool running, dead;
+    uint32_t last;
+} dn;
+
+static void dino_sync(void)
+{
+    int ry = DINO_GROUND - 48 - (int)lroundf(dn.y);
+    lv_obj_set_pos(dn.rex, DINO_X, ry);
+    lv_obj_set_height(dn.leg[0], dn.y > 2.0f ? 10 : (dn.leg_f ? 6 : 12));
+    lv_obj_set_height(dn.leg[1], dn.y > 2.0f ? 10 : (dn.leg_f ? 12 : 6));
+    lv_obj_set_size(dn.eye, dn.dead ? 6 : 4, dn.dead ? 6 : 4);
+    for (int i = 0; i < 5; i++) lv_obj_set_x(dn.pebble[i], (int32_t)lroundf(dn.pebble_x[i]));
+    for (int i = 0; i < 2; i++) lv_obj_set_x(dn.cloud[i], (int32_t)lroundf(dn.cloud_x[i]));
+    for (int i = 0; i < 2; i++) {
+        if (!dn.obs[i].on) {
+            lv_obj_add_flag(dn.obs[i].a, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(dn.obs[i].b, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(dn.obs[i].c, LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        int ox = (int)lroundf(dn.obs[i].x), oy = dn.obs[i].y;
+        lv_obj_remove_flag(dn.obs[i].a, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(dn.obs[i].b, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(dn.obs[i].c, LV_OBJ_FLAG_HIDDEN);
+        if (dn.obs[i].kind == 2) { /* flying pterodactyl */
+            int flap = dn.leg_f ? -6 : 5;
+            lv_obj_set_size(dn.obs[i].a, 28, 10);
+            lv_obj_set_pos(dn.obs[i].a, ox, oy + 6);
+            lv_obj_set_size(dn.obs[i].b, 12, 8);
+            lv_obj_set_pos(dn.obs[i].b, ox - 8, oy + 4);
+            lv_obj_set_size(dn.obs[i].c, 12, 10);
+            lv_obj_set_pos(dn.obs[i].c, ox + 8, oy + flap);
+        } else { /* single or double cactus */
+            int w = dn.obs[i].w, h = dn.obs[i].h;
+            lv_obj_set_size(dn.obs[i].a, 10, h);
+            lv_obj_set_pos(dn.obs[i].a, ox + w / 2 - 5, oy);
+            lv_obj_set_size(dn.obs[i].b, 6, h / 2);
+            lv_obj_set_pos(dn.obs[i].b, ox, oy + 8);
+            lv_obj_set_size(dn.obs[i].c, dn.obs[i].kind ? 10 : 6, dn.obs[i].kind ? h - 8 : h / 2);
+            lv_obj_set_pos(dn.obs[i].c, ox + w - (dn.obs[i].kind ? 10 : 6), oy + (dn.obs[i].kind ? 8 : 6));
+        }
+    }
+}
+
+static void dino_reset(bool start_now)
+{
+    dn.y = 0, dn.vy = 0, dn.speed = 235.0f, dn.dist = 0, dn.score = 0, dn.leg_t = 0, dn.leg_f = 0;
+    dn.running = start_now, dn.dead = false, dn.last = lv_tick_get();
+    for (int i = 0; i < 2; i++) dn.obs[i].on = false;
+    lv_obj_add_flag(dn.over, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_flag(dn.hint, LV_OBJ_FLAG_HIDDEN, start_now);
+    lv_label_set_text_fmt(dn.hud, "HI %05d   00000", dn.hi);
+    dino_sync();
+}
+
+static void dino_jump(void)
+{
+    if (dn.dead) { dino_reset(true); return; }
+    if (!dn.running) { dn.running = true; lv_obj_add_flag(dn.hint, LV_OBJ_FLAG_HIDDEN); }
+    if (dn.y <= 1.0f) {
+        dn.vy = 520.0f;
+        voice_say(VOICE_TICK);
+    }
+}
+
+static void dino_spawn(int idx, float x)
+{
+    int kind = (dn.score >= 200 && lv_rand(0, 99) < 28) ? 2 : (lv_rand(0, 99) < 42 ? 1 : 0);
+    dn.obs[idx].on = true;
+    dn.obs[idx].x = x;
+    dn.obs[idx].kind = kind;
+    if (kind == 2) {
+        dn.obs[idx].w = 34, dn.obs[idx].h = 20;
+        dn.obs[idx].y = DINO_GROUND - (lv_rand(0, 1) ? 58 : 30);
+    } else if (kind == 1) {
+        dn.obs[idx].w = 30, dn.obs[idx].h = 40;
+        dn.obs[idx].y = DINO_GROUND - 40;
+    } else {
+        dn.obs[idx].w = 20, dn.obs[idx].h = 34;
+        dn.obs[idx].y = DINO_GROUND - 34;
+    }
+}
+
+static void dino_step(lv_timer_t *t)
+{
+    (void)t;
+    float dt = fminf(0.04f, fmaxf(0.004f, lv_tick_elaps(dn.last) / 1000.0f));
+    dn.last = lv_tick_get();
+    if (!dn.running || dn.dead) return;
+    dn.speed = fminf(490.0f, dn.speed + dt * 6.5f);
+    dn.vy -= 1420.0f * dt;
+    dn.y += dn.vy * dt;
+    if (dn.y < 0.0f) dn.y = 0.0f, dn.vy = 0.0f;
+    if ((dn.leg_t += dt) >= 0.11f) dn.leg_t = 0.0f, dn.leg_f = !dn.leg_f;
+    for (int i = 0; i < 5; i++) {
+        dn.pebble_x[i] -= dn.speed * dt;
+        if (dn.pebble_x[i] < 16.0f) dn.pebble_x[i] += SCR - 32.0f;
+    }
+    for (int i = 0; i < 2; i++) {
+        dn.cloud_x[i] -= dn.speed * 0.18f * dt;
+        if (dn.cloud_x[i] < -50.0f) dn.cloud_x[i] = SCR + 30.0f;
+    }
+    float far_x = 0.0f;
+    for (int i = 0; i < 2; i++) {
+        if (!dn.obs[i].on) continue;
+        dn.obs[i].x -= dn.speed * dt;
+        if (dn.obs[i].x + dn.obs[i].w < -20.0f) dn.obs[i].on = false;
+        else if (dn.obs[i].x > far_x) far_x = dn.obs[i].x;
+    }
+    for (int i = 0; i < 2; i++) {
+        if (!dn.obs[i].on && far_x < SCR - 190.0f) {
+            float gap = 210.0f + dn.speed * 0.42f + (float)lv_rand(0, 120);
+            dino_spawn(i, fmaxf((float)SCR + 16.0f, far_x + gap));
+            break;
+        }
+    }
+    dn.dist += dn.speed * dt * 0.08f;
+    int ns = (int)dn.dist;
+    if (ns != dn.score) {
+        dn.score = ns;
+        if (dn.score > dn.hi) dn.hi = dn.score;
+        if (dn.score > 0 && dn.score % 100 == 0) voice_say(VOICE_HAPPY);
+        lv_label_set_text_fmt(dn.hud, "HI %05d   %05d", dn.hi, dn.score);
+    }
+    /* forgiving player hitbox */
+    int px1 = DINO_X + 8, px2 = DINO_X + 30;
+    int py2 = DINO_GROUND - (int)lroundf(dn.y) - 4, py1 = py2 - 38;
+    for (int i = 0; i < 2; i++) {
+        if (!dn.obs[i].on) continue;
+        int ox1 = (int)lroundf(dn.obs[i].x) + 3, ox2 = (int)lroundf(dn.obs[i].x) + dn.obs[i].w - 3;
+        int oy1 = dn.obs[i].y + 3, oy2 = dn.obs[i].y + dn.obs[i].h - 2;
+        if (px2 > ox1 && px1 < ox2 && py2 > oy1 && py1 < oy2) {
+            dn.dead = true;
+            lv_obj_remove_flag(dn.over, LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(dn.hint, "Нажми, чтобы начать заново");
+            lv_obj_remove_flag(dn.hint, LV_OBJ_FLAG_HIDDEN);
+            voice_say(VOICE_GROWL);
+            break;
+        }
+    }
+    dino_sync();
+}
+
+static void dino_tap(lv_event_t *e) { (void)e; dino_jump(); }
+static bool dino_button(int id) { if (id != PIP_BTN_PWR) return false; dino_jump(); return true; }
+static void dino_close(void) { if (dn.timer) lv_timer_delete(dn.timer), dn.timer = NULL; }
+
+static void dino_open(lv_obj_t *scr)
+{
+    int hi = dn.hi;
+    memset(&dn, 0, sizeof dn);
+    dn.hi = hi;
+    uint32_t fg = 0xE5E7EB, mut = 0x71717A;
+    th_box(scr, 28, DINO_GROUND, SCR - 56, 2, 0, mut);
+    for (int i = 0; i < 5; i++) {
+        dn.pebble_x[i] = 48.0f + i * 86.0f;
+        dn.pebble[i] = th_box(scr, (int)dn.pebble_x[i], DINO_GROUND + 8 + (i % 2) * 5, 14 + (i % 3) * 6, 2, 0, mut);
+    }
+    for (int i = 0; i < 2; i++) {
+        dn.cloud_x[i] = 110.0f + i * 210.0f;
+        dn.cloud[i] = th_box(scr, (int)dn.cloud_x[i], 138 + i * 30, 44, 10, 4, 0x2A2B32);
+    }
+    dn.hud = th_text(scr, th->small, 0xA1A1AA, "HI 00000   00000");
+    lv_obj_align(dn.hud, LV_ALIGN_TOP_MID, 0, 72);
+    dn.over = th_text(scr, th->body, fg, "GAME OVER");
+    lv_obj_align(dn.over, LV_ALIGN_CENTER, 0, -34);
+    dn.hint = th_text(scr, th->small, mut, "Нажми для прыжка");
+    lv_obj_align(dn.hint, LV_ALIGN_TOP_MID, 0, DINO_GROUND + 34);
+
+    for (int i = 0; i < 2; i++) {
+        dn.obs[i].a = th_box(scr, -40, 0, 10, 32, 2, 0x74CE95);
+        dn.obs[i].b = th_box(scr, -40, 0, 6, 16, 2, 0x74CE95);
+        dn.obs[i].c = th_box(scr, -40, 0, 6, 16, 2, 0x74CE95);
+    }
+    /* T-Rex composite sprite */
+    lv_obj_t *r = dn.rex = lv_obj_create(scr);
+    lv_obj_remove_style_all(r);
+    lv_obj_set_size(r, 42, 48);
+    th_box(r, 14, 0, 22, 16, 3, fg);   /* head */
+    th_box(r, 24, 12, 12, 4, 1, fg);   /* jaw */
+    dn.eye = th_box(r, 20, 4, 4, 4, 1, 0x000000);
+    th_box(r, 8, 14, 18, 22, 3, fg);   /* torso */
+    th_box(r, 0, 18, 10, 10, 2, fg);   /* tail */
+    th_box(r, 24, 22, 8, 4, 1, fg);    /* arm */
+    dn.leg[0] = th_box(r, 10, 36, 5, 12, 1, fg);
+    dn.leg[1] = th_box(r, 19, 36, 5, 12, 1, fg);
+
+    lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(scr, dino_tap, LV_EVENT_PRESSED, NULL);
+    dino_reset(false);
+    dn.timer = lv_timer_create(dino_step, 16, NULL);
+}
+
 /* ================= the list: the first one sits in the middle of the honeycomb ================= */
 
 const app_t apps[] = {
-    {.id = "clock", .name = "Часы", .icon = ICON_CLOCK, .color = 0x0091FF, .open = clock_open, .close = clock_close},
-    {.id = "care", .name = "Пип", .icon = ICON_PIP, .color = 0x00DAC3, .open = care_open, .close = care_close},
-    {.id = "qr", .name = "Quick QR", .icon = ICON_QR, .color = 0x48484A, .open = qr_open, .close = qr_close, .awake = true},
-    {.id = "noise", .name = "Шумомер", .icon = ICON_NOISE, .color = 0x34C759, .open = nz_open, .close = nz_close, .awake = true},
-    {.id = "badge", .name = "Бейдж", .icon = ICON_BADGE, .color = 0x6D7CFF, .open = badge_open, .button = badge_button, .awake = true},
-    {.id = "timer", .name = "Таймер", .icon = ICON_TIMER, .color = 0xFF9230, .open = timer_open, .close = timer_close,
+    {.id = "clock", .name = "Часы", .sub = "Время и дата", .icon = ICON_CLOCK, .color = 0x8AA4FF, .open = clock_open, .close = clock_close},
+    {.id = "care", .name = "Пип", .sub = "Еда, сон и игра", .icon = ICON_PIP, .color = 0xA7E860, .open = care_open, .close = care_close},
+    {.id = "timer", .name = "Таймер", .sub = "Обратный отсчёт", .icon = ICON_TIMER, .color = 0xF7A95B, .open = timer_open, .close = timer_close,
      .button = timer_button, .awake = true},
-    {.id = "stopwatch", .name = "Секундомер", .icon = ICON_STOPWATCH, .color = 0xFF4245, .open = sw_open, .close = sw_close,
-     .button = sw_button, .awake = true},
-    {.id = "torch", .name = "Фонарик", .icon = ICON_TORCH, .color = 0xFFD600, .open = torch_open, .awake = true},
-    {.id = "games", .name = "Игры", .icon = ICON_GAME, .color = 0xDB34F2, .open = games_open},
-    {.id = "style", .name = "Стиль", .icon = ICON_THEME, .color = 0x3CD3FE, .open = style_open, .button = style_button},
-    {.id = "notify", .name = "Уведомления", .icon = ICON_BELL, .color = 0xFF375F, .open = phone_notify_open, .close = phone_notify_close,
-     .button = phone_notify_button, .vertical = true},
-    {.id = "music", .name = "Музыка", .icon = ICON_MUSIC, .color = 0xFF375F, .open = phone_music_open, .close = phone_music_close,
+    {.id = "noise", .name = "Шумомер", .sub = "Уровень вокруг", .icon = ICON_NOISE, .color = 0x74CE95, .open = nz_open, .close = nz_close, .awake = true},
+    {.id = "music", .name = "Музыка", .sub = "Пульт плеера", .icon = ICON_MUSIC, .color = 0xF58DA8, .open = phone_music_open, .close = phone_music_close,
      .button = phone_music_button, .vertical = true},
-    {.id = "camera", .name = "Камера", .icon = ICON_CAMERA, .color = 0x30D158, .open = phone_camera_open, .close = phone_camera_close,
+    {.id = "games", .name = "Игры", .sub = "Динозаврик и ещё 6", .icon = ICON_GAME, .color = 0xC3A6FF, .open = games_open},
+    {.id = "stopwatch", .name = "Секундомер", .sub = "Точный замер", .icon = ICON_STOPWATCH, .color = 0x7DD3FC, .open = sw_open, .close = sw_close,
+     .button = sw_button, .awake = true},
+    {.id = "torch", .name = "Фонарик", .sub = "Яркий свет", .icon = ICON_TORCH, .color = 0xFDE047, .open = torch_open, .awake = true},
+    {.id = "qr", .name = "Quick QR", .sub = "Код и визитка", .icon = ICON_QR, .color = 0xCBD5E1, .open = qr_open, .close = qr_close, .awake = true},
+    {.id = "badge", .name = "Бейдж", .sub = "Имя владельца", .icon = ICON_BADGE, .color = 0x93C5FD, .open = badge_open, .button = badge_button, .awake = true},
+    {.id = "notify", .name = "Уведомления", .sub = "События телефона", .icon = ICON_BELL, .color = 0xFDA4AF, .open = phone_notify_open, .close = phone_notify_close,
+     .button = phone_notify_button, .vertical = true},
+    {.id = "camera", .name = "Камера", .sub = "Спуск затвора", .icon = ICON_CAMERA, .color = 0x86EFAC, .open = phone_camera_open, .close = phone_camera_close,
      .button = phone_camera_button, .awake = true},
-    {.id = "bt", .name = "Bluetooth", .icon = ICON_BT, .color = 0x0A84FF, .open = phone_bt_open, .close = phone_bt_close},
-    {.id = "remote", .name = "Пульт", .icon = ICON_REMOTE, .color = 0x5E5CE6, .open = phone_remote_open, .close = phone_remote_close,
+    {.id = "bt", .name = "Bluetooth", .sub = "Связь с телефоном", .icon = ICON_BT, .color = 0x93C5FD, .open = phone_bt_open, .close = phone_bt_close},
+    {.id = "remote", .name = "Пульт", .sub = "Слайды и указка", .icon = ICON_REMOTE, .color = 0xC4B5FD, .open = phone_remote_open, .close = phone_remote_close,
      .button = phone_remote_button,
      .button_up = phone_remote_button_up, .imu = phone_remote_imu, .gyro = phone_remote_gyro, .awake = true},
     /* the games, listed by "games" and not in the menu */
-    {.id = "ball", .name = "Шарик", .icon = ICON_GAME, .color = 0xDB34F2, .open = game_open, .close = game_close, .imu = game_imu,
+    {.id = "dino", .name = "Динозаврик", .sub = "Бег и кактусы", .icon = ICON_DINO, .color = 0x74CE95, .open = dino_open, .close = dino_close,
+     .button = dino_button, .awake = true, .group = "games"},
+    {.id = "ball", .name = "Шарик", .sub = "Наклон и баланс", .icon = ICON_GAME, .color = 0xC3A6FF, .open = game_open, .close = game_close, .imu = game_imu,
      .button = game_button, .group = "games"},
-    {.id = "xo", .name = "Крестики-нолики", .icon = ICON_XO, .open = xo_open, .close = xo_close, .group = "games"},
-    {.id = "eight", .name = "Шар-восьмёрка", .icon = ICON_EIGHT, .open = e8_open, .close = e8_close, .imu = e8_imu, .button = e8_button,
+    {.id = "xo", .name = "Крестики-нолики", .sub = "Партия против Пипа", .icon = ICON_XO, .color = 0xF58DA8, .open = xo_open, .close = xo_close, .group = "games"},
+    {.id = "eight", .name = "Шар-восьмёрка", .sub = "Предсказание", .icon = ICON_EIGHT, .color = 0x8AA4FF, .open = e8_open, .close = e8_close, .imu = e8_imu, .button = e8_button,
      .group = "games"},
-    {.id = "coin", .name = "Монетка", .icon = ICON_COIN, .open = cn_open, .close = cn_close, .imu = cn_imu, .button = cn_button,
+    {.id = "coin", .name = "Монетка", .sub = "Орёл или решка", .icon = ICON_COIN, .color = 0xF7A95B, .open = cn_open, .close = cn_close, .imu = cn_imu, .button = cn_button,
      .group = "games"},
-    {.id = "dice", .name = "Кубик", .icon = ICON_DICE, .open = dc_open, .close = dc_close, .imu = dc_imu, .button = dc_button,
+    {.id = "dice", .name = "Кубик", .sub = "Бросок 1–6", .icon = ICON_DICE, .color = 0xA7E860, .open = dc_open, .close = dc_close, .imu = dc_imu, .button = dc_button,
      .group = "games"},
-    {.id = "maze", .name = "Лабиринт", .icon = ICON_MAZE, .open = mz_open, .close = mz_close, .imu = mz_imu, .button = mz_button,
+    {.id = "maze", .name = "Лабиринт", .sub = "Путь к выходу", .icon = ICON_MAZE, .color = 0x74CE95, .open = mz_open, .close = mz_close, .imu = mz_imu, .button = mz_button,
      .group = "games"},
 };
 const int app_total = sizeof apps / sizeof apps[0];
-const int app_count = app_total - 6; /* the games above are not in the menu */
+const int app_count = app_total - 7; /* the games above are not in the menu */
 
 void apps_init(void) { lv_timer_create(timer_watch, 250, NULL); }

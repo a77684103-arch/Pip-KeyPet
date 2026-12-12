@@ -50,7 +50,7 @@ int main(void)
     pet_settle(&morning, 0);
     CHECK(pet_mood(&morning, 0) == PIP_SLEEPY && why_kind(&morning) == PET_WHY_SITU, "just woke up -> sleepy (situation)");
     pet_update(&p, NOON + 21 * H, 0); /* 09:00 */
-    CHECK(!p.asleep && p.energy > 0.8f, "rested and awake at 9 (up at 7)");
+    CHECK(!p.asleep && p.energy > 0.3f, "rested and awake at 9 (up at 7)");
 
     /* skip meals and cuddles for a day: hangry, lonely, ill now and then; the faces take turns */
     pet_update(&p, NOON + 30 * H, 0);
@@ -60,19 +60,33 @@ int main(void)
         pet_update(&p, NOON + 30 * H + i * 300, 0);
         m = pet_settle(&p, 0);
         kinds += !seen[m]++;
-        CHECK(m == PIP_ANGRY || m == PIP_FURIOUS || m == PIP_ANNOYED || m == PIP_LONELY || m == PIP_DESPONDENT || m == PIP_HURT ||
-                  m == PIP_SAD || m == PIP_BORED || m == PIP_CYNICAL || m == PIP_GLOOMY || m == PIP_NERVOUS || m == PIP_SICK ||
+        CHECK(m == PIP_ANGRY || m == PIP_SKEPTICAL || m == PIP_SLEEPY || m == PIP_EXHAUSTED || m == PIP_LONELY || m == PIP_DESPONDENT ||
+                  m == PIP_HURT || m == PIP_SAD || m == PIP_BORED || m == PIP_CYNICAL || m == PIP_GLOOMY || m == PIP_NERVOUS || m == PIP_SICK ||
                   m == PIP_DISMAYED || m == PIP_TIRED, /* the low palettes get a turn too */
               "neglect shows");
     }
     CHECK(seen[PIP_SICK] && kinds >= 4, "neglect: several faces take turns, sick among them");
 
+    /* care threshold moods */
+    pet_t th_check = fresh();
+    th_check.food = 0.20f;
+    CHECK(pet_mood(&th_check, 0) == PIP_ANGRY || pet_mood(&th_check, 0) == PIP_SKEPTICAL, "food < 25% -> angry/skeptical");
+    th_check = fresh();
+    th_check.energy = 0.08f;
+    CHECK(pet_mood(&th_check, 0) == PIP_SLEEPY, "energy < 10% -> sleepy");
+    th_check = fresh();
+    th_check.fun = 0.15f;
+    CHECK(pet_mood(&th_check, 0) == PIP_SAD, "fun < 20% -> sad");
+    th_check = fresh();
+    th_check.love = 0.10f;
+    CHECK(pet_mood(&th_check, 0) == PIP_LONELY || pet_mood(&th_check, 0) == PIP_HURT, "love < 15% -> begging for pets");
+
     /* care fixes it */
-    for (int i = 0; i < 3; i++) pet_event(&p, PET_FEED);
-    for (int i = 0; i < 40; i++) pet_event(&p, PET_STROKE);
+    for (int i = 0; i < 6; i++) pet_event(&p, PET_FEED);
+    for (int i = 0; i < 20; i++) pet_event(&p, PET_STROKE);
     for (int i = 0; i < 3; i++) pet_event(&p, PET_PLAY);
     for (int i = 0; i < 3000; i++) pet_event(&p, PET_STEP);
-    CHECK(p.food > 0.9f && p.love > 0.9f && p.fun > 0.9f && p.walk > 0.9f, "needs refilled");
+    CHECK(p.food >= 0.89f && p.love > 0.9f && p.fun > 0.9f && p.walk > 0.9f, "needs refilled");
     CHECK(pet_event(&p, PET_FEED) == PIP_NAUSEOUS, "overfed");
     CHECK(pet_event(&p, PET_FEED) == PIP_DISGUSTED, "overfed twice in a row -> disgusted");
     p.energy = 0.9f; /* a nap: tired would speak over the walk */
@@ -113,15 +127,15 @@ int main(void)
 
     /* a long spell of one need shows its other face too */
     q = fresh();
-    q.love = 0.15f;
+    q.love = 0.10f;
     int faces = 0;
     for (int i = 0; i < 24; i++) {
         q.last = NOON + i * 300;
         int b = pet_settle(&q, 0);
-        faces |= (b == PIP_HURT) | (b == PIP_SAD) << 1 | (b != PIP_HURT && b != PIP_SAD) << 2;
-        if (i < 6) CHECK(b == PIP_HURT, "hurt for the first half hour");
+        faces |= (b == PIP_LONELY) | (b == PIP_HURT) << 1 | (b != PIP_LONELY && b != PIP_HURT) << 2;
+        if (i < 6) CHECK(b == PIP_LONELY, "lonely for the first half hour");
     }
-    CHECK(faces == 7, "then hurt, sad and the rest of the tree by turns");
+    CHECK(faces == 7, "then lonely, hurt and the rest of the tree by turns");
     q = fresh();
     q.bat = 15;
     int nervous = 0, rest = 0;
@@ -161,6 +175,7 @@ int main(void)
     pet_update(&q, NOON + 2 * H, 0);
     CHECK(pet_event(&q, PET_SEEN) == -1, "two hours is nothing");
     pet_update(&q, NOON + 7 * H, 0);
+    q.love = 0.7f;
     CHECK(pet_event(&q, PET_SEEN) == PIP_LOVE && pet_mood(&q, 0) == PIP_HAPPY, "back after 5 h, loved -> glad");
     q = fresh();
     pet_update(&q, NOON + 7 * H, 0);

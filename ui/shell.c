@@ -1,7 +1,9 @@
 #include "shell.h"
 #include "doodle.h"
+#include "pet.h"
 #include "phone.h"
 #include "pip.h"
+#include "profile.h"
 #include "theme.h"
 #include "voice.h"
 #include <math.h>
@@ -10,6 +12,13 @@
 
 #define SCR 466
 #define ICON 150           /* icon sprite size */
+#define BADGE_SZ 58        /* pill card medallion size */
+#define PILL_W 392         /* pill card nominal width */
+#define PILL_H 84          /* pill card height */
+#define PILL_STEP 96.0f    /* vertical pitch between cards */
+#define PILL_TOP 54.0f     /* initial top offset */
+#define MORE_W 228
+#define MORE_H 52
 #define CAR_SPACING 150.0f /* carousel: px between icon centres */
 #define CAR_Y 196          /* carousel: centre of the middle icon */
 #define HEX_SPACING 128.0f /* honeycomb: px between neighbours */
@@ -20,9 +29,14 @@
 #define LENS_W 320
 #define LENS_H 56
 
+LV_FONT_DECLARE(font_apple_28)
+LV_FONT_DECLARE(font_apple_20)
+
 static struct {
     lv_obj_t *pip_scr, *menu_scr, *app_scr, *name;
     lv_obj_t *icons[24], *rows[24], *marker;
+    lv_obj_t *cards[24], *card_imgs[24], *more_btn, *more_lbl;
+    lv_draw_buf_t *medallions[24];
     lv_obj_t *bat, *bat_fill; /* the battery at the top of the menu */
     bool updating;            /* shell_updating(): the screen stays lit until the reset */
     lv_obj_t *lens, *lens_rows[24], *lens_cursor, *chrome, *head, *scroll; /* the list's plate; the terminal's header and scroll cells */
@@ -33,6 +47,10 @@ static struct {
     int style; /* MENU_* */
     /* carousel */
     float pos, drag_from, anim_from, anim_to;
+    /* pill list */
+    float scroll_y, scroll_target, scroll_vy;
+    bool pill_dragging, pill_touch;
+    int press_card, focus_idx;
     /* honeycomb */
     float hx[24], hy[24], pan_x, pan_y, vx, vy, min_x, max_x, min_y, max_y;
     lv_timer_t *glide;
@@ -46,7 +64,8 @@ static struct {
     int lo, n;
     const char *group;
     float saved_pos; /* where the menu was before the group */
-} sh = {.open = -1, .style = MENU_HONEYCOMB};
+    uint32_t game_ms;
+} sh = {.open = -1, .style = MENU_HONEYCOMB, .press_card = -1};
 
 static bool icons_stale = true;
 static void icons_build(void) /* the honeycomb's and carousel's sprites: SDF art, slow, so only when needed */
@@ -71,7 +90,8 @@ static struct { int pct; bool charging; } bat = {-1, false};
 static void bat_show(void)
 {
     if (!sh.bat) return;
-    lv_obj_set_flag(sh.bat, LV_OBJ_FLAG_HIDDEN, bat.pct < 0);
+    bool hide_for_pill = (sh.style == MENU_LIST && !TH_TERMINAL);
+    lv_obj_set_flag(sh.bat, LV_OBJ_FLAG_HIDDEN, bat.pct < 0 || hide_for_pill);
     if (bat.pct < 0) return;
     uint32_t c = bat.pct < 20 ? 0xFF453A : bat.pct < 50 ? 0xFF9F0A : 0x34C759;
     lv_obj_set_width(sh.bat_fill, 2 + 26 * bat.pct / 100);
@@ -222,10 +242,20 @@ static void hex_clamp(void)
     sh.pan_y = fmaxf(-sh.max_y, fminf(-sh.min_y, sh.pan_y));
 }
 
+static void pill_layout(void);
+
 static void hex_glide(lv_timer_t *t) /* inertia after a flick */
 {
     (void)t;
-    if (lv_screen_active() != sh.menu_scr || sh.style != MENU_HONEYCOMB || (fabsf(sh.vx) < 0.02f && fabsf(sh.vy) < 0.02f)) return;
+    if (lv_screen_active() != sh.menu_scr) return;
+    if (sh.style == MENU_LIST && !TH_TERMINAL) {
+        if (!sh.pill_touch && fabsf(sh.scroll_target - sh.scroll_y) > 0.35f) {
+            sh.scroll_y += (sh.scroll_target - sh.scroll_y) * 0.24f;
+            pill_layout();
+        }
+        return;
+    }
+    if (sh.style != MENU_HONEYCOMB || (fabsf(sh.vx) < 0.02f && fabsf(sh.vy) < 0.02f)) return;
     sh.pan_x += sh.vx * 16, sh.pan_y += sh.vy * 16;
     sh.vx *= 0.9f, sh.vy *= 0.9f;
     hex_clamp();
@@ -357,9 +387,170 @@ static lv_draw_buf_t *row_at(int i, float ad)
     return row_mask[i][k < 0 ? 0 : k >= ROW_SIZES ? ROW_SIZES - 1 : k];
 }
 
+/* ---------- circular pill-card list (modern non-terminal themes) ---------- */
+
+static void medallions_build(void)
+{
+    static bool built = false;
+    if (built) return;
+    built = true;
+    for (int i = 0; i < app_total; i++) {
+        sh.medallions[i] = lv_draw_buf_create(BADGE_SZ, BADGE_SZ, LV_COLOR_FORMAT_ARGB8888, 0);
+        LV_ASSERT_MALLOC(sh.medallions[i]);
+        doodle_medallion(apps[i].icon, apps[i].color ? apps[i].color : 0x8AA4FF, 0x141416,
+                         (uint32_t *)sh.medallions[i]->data, BADGE_SZ);
+        if (sh.card_imgs[i]) lv_image_set_src(sh.card_imgs[i], sh.medallions[i]);
+    }
+}
+
+static int pill_vis_count(void)
+{
+    return sh.n;
+}
+
+static float pill_max_scroll(void)
+{
+    float more_h = sh.group ? (4.0f + MORE_H) : 0.0f;
+    float total_h = PILL_TOP + sh.n * PILL_STEP + more_h + 44.0f;
+    return fmaxf(0.0f, total_h - SCR);
+}
+
+static void pill_layout(void)
+{
+    medallions_build();
+    int vis = pill_vis_count();
+    int best_idx = 0;
+    float best_d = 1e9f;
+    for (int i = 0; i < app_total; i++) {
+        lv_obj_t *c = sh.cards[i];
+        if (!c) continue;
+        if (i < sh.lo || i >= sh.lo + vis) {
+            lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        float y = PILL_TOP + (i - sh.lo) * PILL_STEP - sh.scroll_y;
+        float cy = y + PILL_H * 0.5f;
+        float d_mid = fabsf(cy - SCR * 0.5f);
+        if (d_mid < best_d) { best_d = d_mid; best_idx = i - sh.lo; }
+        float dist = d_mid / (SCR * 0.5f);
+        float edge_t = fmaxf(0.0f, fminf(1.0f, (dist - 0.58f) / 0.40f));
+        float alpha = powf(fmaxf(0.0f, 1.0f - edge_t), 1.45f);
+        if (y + PILL_H < -8.0f || y > SCR + 8.0f || alpha <= 0.015f) {
+            lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
+            continue;
+        }
+        int w = (int)lroundf(PILL_W * (1.0f - 0.16f * edge_t * edge_t));
+        lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_size(c, w, PILL_H);
+        lv_obj_set_pos(c, (SCR - w) / 2, (int32_t)lroundf(y));
+        lv_obj_set_style_opa(c, (lv_opa_t)lroundf(255.0f * alpha), 0);
+        bool pressed = (sh.press_card == i);
+        bool focused = (i == sh.lo + sh.focus_idx);
+        uint32_t fill = pressed ? 0x2B2B30 : focused ? 0x242429 : 0x1E1E21;
+        uint32_t border = pressed || focused ? 0x3D3D44 : 0x2C2C31;
+        lv_obj_set_style_bg_color(c, lv_color_hex(fill), 0);
+        lv_obj_set_style_border_color(c, lv_color_hex(border), 0);
+    }
+    sh.focus_idx = best_idx;
+    sh.pos = (float)best_idx;
+    if (sh.more_btn) {
+        bool show_more = sh.group != NULL;
+        float my = PILL_TOP + vis * PILL_STEP + 4.0f - sh.scroll_y;
+        float mcy = my + MORE_H * 0.5f;
+        float mdist = fabsf(mcy - SCR * 0.5f) / (SCR * 0.5f);
+        float medge = fmaxf(0.0f, fminf(1.0f, (mdist - 0.58f) / 0.40f));
+        float malpha = powf(fmaxf(0.0f, 1.0f - medge), 1.45f);
+        if (!show_more || my + MORE_H < -8.0f || my > SCR + 8.0f || malpha <= 0.015f) {
+            lv_obj_add_flag(sh.more_btn, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_label_set_text(sh.more_lbl, "Назад");
+            lv_obj_remove_flag(sh.more_btn, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_pos(sh.more_btn, (SCR - MORE_W) / 2, (int32_t)lroundf(my));
+            lv_obj_set_style_opa(sh.more_btn, (lv_opa_t)lroundf(255.0f * malpha), 0);
+            bool mpressed = (sh.press_card == 99);
+            lv_obj_set_style_bg_color(sh.more_btn, lv_color_hex(mpressed ? 0x2B2B30 : 0x1E1E21), 0);
+            lv_obj_set_style_border_color(sh.more_btn, lv_color_hex(mpressed ? 0x44444C : 0x2F2F35), 0);
+        }
+    }
+}
+
+static int pill_hit(lv_point_t p)
+{
+    int vis = pill_vis_count();
+    for (int i = sh.lo; i < sh.lo + vis; i++) {
+        lv_obj_t *c = sh.cards[i];
+        if (!c || lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN)) continue;
+        lv_area_t a;
+        lv_obj_get_coords(c, &a);
+        if (p.x >= a.x1 && p.x <= a.x2 && p.y >= a.y1 && p.y <= a.y2) return i;
+    }
+    if (sh.more_btn && !lv_obj_has_flag(sh.more_btn, LV_OBJ_FLAG_HIDDEN)) {
+        lv_area_t a;
+        lv_obj_get_coords(sh.more_btn, &a);
+        if (p.x >= a.x1 && p.x <= a.x2 && p.y >= a.y1 && p.y <= a.y2) return 99;
+    }
+    return -1;
+}
+
+static void pill_input(lv_event_code_t code, lv_point_t p)
+{
+    int dx = p.x - sh.press.x, dy = p.y - sh.press.y;
+    if (code == LV_EVENT_PRESSED) {
+        sh.pill_touch = true;
+        sh.pill_dragging = false;
+        sh.scroll_vy = 0;
+        sh.scroll_target = sh.scroll_y;
+        sh.press_card = pill_hit(p);
+        pill_layout();
+    } else if (code == LV_EVENT_PRESSING) {
+        if (!sh.pill_dragging && hypotf((float)dx, (float)dy) > 8.0f) {
+            sh.pill_dragging = true;
+            sh.press_card = -1;
+        }
+        if (sh.pill_dragging) {
+            float step_y = (float)(p.y - sh.last.y);
+            float max_s = pill_max_scroll();
+            float next = sh.scroll_y - step_y;
+            if (next < 0.0f) next *= 0.35f;
+            if (next > max_s) next = max_s + (next - max_s) * 0.35f;
+            sh.scroll_y = sh.scroll_target = next;
+            uint32_t el = lv_tick_elaps(sh.last_tick);
+            if (el > 0) sh.scroll_vy = 0.6f * sh.scroll_vy + 0.4f * (-step_y / el);
+            pill_layout();
+        }
+    } else if (code == LV_EVENT_RELEASED) {
+        sh.pill_touch = false;
+        int hit = pill_hit(p);
+        sh.press_card = -1;
+        if (dx > 90 && abs(dy) < dx) {
+            if (sh.group) group_leave();
+            else shell_home();
+            return;
+        }
+        if (!sh.pill_dragging && abs(dx) < 12 && abs(dy) < 12) {
+            if (hit == 99) {
+                if (sh.group) group_leave();
+                pill_layout();
+            } else if (hit >= sh.lo && hit < sh.lo + pill_vis_count()) {
+                sh.focus_idx = hit - sh.lo;
+                pill_layout();
+                open_app(hit);
+            } else {
+                pill_layout();
+            }
+            return;
+        }
+        if (lv_tick_elaps(sh.last_tick) > 60) sh.scroll_vy = 0;
+        float max_s = pill_max_scroll();
+        sh.scroll_target = fmaxf(0.0f, fminf(max_s, sh.scroll_y + sh.scroll_vy * 240.0f));
+        pill_layout();
+    }
+}
+
 static void list_layout(void)
 {
     bool terminal = TH_TERMINAL;
+    if (!terminal) { pill_layout(); return; }
     float settle = fabsf(sh.pos - roundf(sh.pos));
     for (int i = 0; i < app_total; i++) {
         float d = i - sh.lo - sh.pos, ad = fabsf(d);
@@ -456,6 +647,7 @@ static void menu_input(lv_event_t *e)
     if (code == LV_EVENT_PRESSED) sh.press = p, sh.press_tick = lv_tick_get();
     if (sh.style == MENU_HONEYCOMB) hex_input(code, p);
     else if (sh.style == MENU_CAROUSEL) car_input(code, p);
+    else if (!TH_TERMINAL) pill_input(code, p);
     else list_input(code, p);
     sh.last = p, sh.last_tick = lv_tick_get();
 }
@@ -463,18 +655,23 @@ static void menu_input(lv_event_t *e)
 void shell_set_menu_style(int style)
 {
     sh.style = style;
-    sh.vx = sh.vy = 0;
+    sh.vx = sh.vy = sh.scroll_vy = 0;
+    sh.press_card = -1;
     if (style != MENU_LIST) icons_build();
     bool list = style == MENU_LIST;
+    bool pill = list && !TH_TERMINAL;
     if (!list && sh.group) sh.group = NULL, sh.lo = 0, sh.n = app_count, sh.pos = sh.saved_pos; /* groups are the list's */
     for (int i = 0; i < app_total; i++) {
         if (i < app_count) lv_obj_set_flag(sh.icons[i], LV_OBJ_FLAG_HIDDEN, list);
-        lv_obj_set_flag(sh.rows[i], LV_OBJ_FLAG_HIDDEN, !list);
+        lv_obj_set_flag(sh.rows[i], LV_OBJ_FLAG_HIDDEN, !(list && TH_TERMINAL));
+        if (sh.cards[i]) lv_obj_set_flag(sh.cards[i], LV_OBJ_FLAG_HIDDEN, !pill);
     }
-    lv_obj_set_flag(sh.marker, LV_OBJ_FLAG_HIDDEN, !list);
-    lv_obj_set_flag(sh.lens, LV_OBJ_FLAG_HIDDEN, !list);
+    if (sh.more_btn) lv_obj_set_flag(sh.more_btn, LV_OBJ_FLAG_HIDDEN, !(pill && sh.group != NULL));
+    lv_obj_set_flag(sh.marker, LV_OBJ_FLAG_HIDDEN, !(list && TH_TERMINAL));
+    lv_obj_set_flag(sh.lens, LV_OBJ_FLAG_HIDDEN, !(list && TH_TERMINAL));
     lv_obj_set_flag(sh.chrome, LV_OBJ_FLAG_HIDDEN, !(list && TH_TERMINAL));
     lv_obj_set_flag(sh.name, LV_OBJ_FLAG_HIDDEN, list);
+    bat_show();
     lv_obj_align(sh.name, LV_ALIGN_TOP_MID, 0, style == MENU_HONEYCOMB ? 396 : CAR_Y + ICON / 2 + 22);
     lv_obj_set_style_text_font(sh.name, style == MENU_HONEYCOMB ? th->small : th->body, 0);
     if (list) sh.pos = (float)list_middle(), sh.tick_row = list_middle(); /* no click for setting it */
@@ -500,6 +697,8 @@ static void group_enter(const char *id, int pos)
     for (int i = app_count; i < app_total; i++)
         if (apps[i].group && !strcmp(apps[i].group, id)) sh.lo = sh.lo < 0 ? i : sh.lo, sh.n++;
     sh.pos = (float)pos, sh.tick_row = pos;
+    sh.scroll_y = sh.scroll_target = 0;
+    sh.focus_idx = pos;
     chrome_build();
     layout();
 }
@@ -508,6 +707,8 @@ static void group_leave(void)
 {
     sh.group = NULL, sh.lo = 0, sh.n = app_count;
     sh.pos = sh.saved_pos, sh.tick_row = (int)sh.saved_pos;
+    sh.scroll_y = sh.scroll_target = 0;
+    sh.focus_idx = (int)sh.saved_pos;
     chrome_build();
     layout();
 }
@@ -560,8 +761,13 @@ static void back_to_menu(void);
 static void app_gesture(lv_event_t *e)
 {
     (void)e;
-    if (sh.open >= 0 && apps[sh.open].vertical) return;
-    if (lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_BOTTOM) back_to_menu();
+    if (sh.open < 0) return;
+    lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_active());
+    if (d == LV_DIR_RIGHT && (strcmp(apps[sh.open].id, "qr") != 0 || profile_links() <= 1)) {
+        back_to_menu();
+        return;
+    }
+    if (!apps[sh.open].vertical && d == LV_DIR_BOTTOM) back_to_menu();
 }
 
 static void close_app(void)
@@ -581,6 +787,7 @@ static void open_app(int i)
     lv_obj_t *old = sh.open >= 0 ? sh.app_scr : NULL; /* jumping from one app straight into another */
     close_app();
     sh.open = i;
+    sh.game_ms = 0;
     sh.app_scr = lv_obj_create(NULL);
     th_screen(sh.app_scr);
     lv_obj_remove_flag(sh.app_scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -681,13 +888,18 @@ void shell_home(void)
 void shell_button(int id)
 {
     bool dark = !pip_display_on();
+    if (pip_is_asleep()) {
+        if (lv_screen_active() != sh.pip_scr) shell_home();
+        else if (id == PIP_BTN_PWR) pip_button(id);
+        return;
+    }
     pip_seen();
     if (dark) return; /* the press that wakes the screen does nothing else */
     if (phone_button(id)) return; /* a call, the pairing or a banner answers first */
     lv_obj_t *now = lv_screen_active();
     if (now == sh.pip_scr) {
         if (id == PIP_BTN_PWR) show_menu(LV_SCREEN_LOAD_ANIM_FADE_IN);
-        else pip_meet();
+        else pip_button(PIP_BTN_BOOT);
     } else if (now == sh.menu_scr) {
         if (id == PIP_BTN_PWR) open_app(sh.style == MENU_HONEYCOMB ? hex_focus() : sh.style == MENU_LIST ? sh.lo + list_middle() : car_middle());
         else if (sh.group) group_leave(); /* out of the games first */
@@ -697,12 +909,6 @@ void shell_button(int id)
     }
 }
 
-static void from_pip(int dir)
-{
-    show_menu(sh.style == MENU_HONEYCOMB ? LV_SCREEN_LOAD_ANIM_FADE_IN
-              : dir < 0                  ? LV_SCREEN_LOAD_ANIM_MOVE_LEFT
-                                         : LV_SCREEN_LOAD_ANIM_MOVE_RIGHT);
-}
 
 void shell_time(int64_t unix_s, int tz_min)
 {
@@ -723,19 +929,34 @@ void shell_gyro(float gx, float gy, float gz, float dt)
 
 void shell_imu(float ax, float ay, float az, float dt)
 {
-    bool awake = sh.open >= 0 && apps[sh.open].awake;
-    pip_hold_awake(awake || sh.updating);
-    if (!pip_display_on() && lv_screen_active() != sh.pip_scr && !awake && !phone_where()) shell_home(); /* asleep: back to his face */
+    bool in_ui = sh.open >= 0 || lv_screen_active() != sh.pip_scr;
+    pip_hold_awake(in_ui || sh.updating);
+    if ((!pip_display_on() || pip_is_asleep()) && lv_screen_active() != sh.pip_scr && !in_ui && !phone_where()) shell_home(); /* asleep: back to his face */
     pip_shake_ok(sh.open < 0 || !apps[sh.open].imu); /* shaking a die is not shaking him */
     pip_imu(ax, ay, az, dt);
     if (sh.open >= 0 && apps[sh.open].imu) apps[sh.open].imu(ax, ay, az, dt);
+}
+
+static void game_care_tick(lv_timer_t *t)
+{
+    (void)t;
+    if (sh.open >= 0 && apps[sh.open].group && !strcmp(apps[sh.open].group, "games") && pip_display_on()) {
+        sh.game_ms += 1000;
+        if (sh.game_ms >= 10000) {
+            sh.game_ms = 0;
+            pet_t *p = (pet_t *)pip_pet();
+            p->fun = fminf(1.0f, p->fun + 0.10f);
+            voice_say(VOICE_HAPPY);
+        }
+    } else {
+        sh.game_ms = 0;
+    }
 }
 
 void shell_create(void)
 {
     sh.pip_scr = lv_screen_active();
     pip_create(sh.pip_scr);
-    pip_on_swipe(from_pip);
 
     sh.menu_scr = lv_obj_create(NULL);
     lv_obj_remove_flag(sh.menu_scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -769,7 +990,53 @@ void shell_create(void)
         }
         sh.rows[i] = lv_image_create(sh.menu_scr); /* a tinted alpha mask, see rows_build */
         lv_obj_set_style_image_recolor_opa(sh.rows[i], LV_OPA_COVER, 0);
+
+        lv_obj_t *card = sh.cards[i] = lv_obj_create(sh.menu_scr);
+        lv_obj_remove_style_all(card);
+        lv_obj_set_size(card, PILL_W, PILL_H);
+        lv_obj_set_style_radius(card, 38, 0);
+        lv_obj_set_style_bg_color(card, lv_color_hex(0x1E1E21), 0);
+        lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(card, 1, 0);
+        lv_obj_set_style_border_color(card, lv_color_hex(0x2C2C31), 0);
+        lv_obj_remove_flag(card, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+
+        lv_obj_t *badge = sh.card_imgs[i] = lv_image_create(card);
+        lv_obj_set_size(badge, BADGE_SZ, BADGE_SZ);
+        lv_obj_set_pos(badge, 13, (PILL_H - BADGE_SZ) / 2);
+        lv_obj_remove_flag(badge, LV_OBJ_FLAG_CLICKABLE);
+
+        lv_obj_t *t = lv_label_create(card);
+        lv_obj_set_style_text_font(t, &font_apple_28, 0);
+        lv_obj_set_style_text_color(t, lv_color_hex(0xF2F2F5), 0);
+        lv_obj_set_width(t, PILL_W - 105);
+        lv_label_set_long_mode(t, LV_LABEL_LONG_DOT);
+        lv_label_set_text(t, apps[i].name);
+        lv_obj_set_pos(t, 87, 11);
+
+        lv_obj_t *s = lv_label_create(card);
+        lv_obj_set_style_text_font(s, &font_apple_20, 0);
+        lv_obj_set_style_text_color(s, lv_color_hex(0x8E8E93), 0);
+        lv_obj_set_width(s, PILL_W - 105);
+        lv_label_set_long_mode(s, LV_LABEL_LONG_DOT);
+        lv_label_set_text(s, apps[i].sub ? apps[i].sub : "");
+        lv_obj_set_pos(s, 87, 46);
     }
+    sh.more_btn = lv_obj_create(sh.menu_scr);
+    lv_obj_remove_style_all(sh.more_btn);
+    lv_obj_set_size(sh.more_btn, MORE_W, MORE_H);
+    lv_obj_set_style_radius(sh.more_btn, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(sh.more_btn, lv_color_hex(0x1E1E21), 0);
+    lv_obj_set_style_bg_opa(sh.more_btn, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(sh.more_btn, 1, 0);
+    lv_obj_set_style_border_color(sh.more_btn, lv_color_hex(0x2F2F35), 0);
+    lv_obj_remove_flag(sh.more_btn, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    sh.more_lbl = lv_label_create(sh.more_btn);
+    lv_obj_set_style_text_font(sh.more_lbl, &font_apple_20, 0);
+    lv_obj_set_style_text_color(sh.more_lbl, lv_color_hex(0xEDEDF2), 0);
+    lv_label_set_text(sh.more_lbl, "Назад");
+    lv_obj_center(sh.more_lbl);
+
     sh.lens = lv_obj_create(sh.menu_scr); /* clips its own copy of the rows: whatever passes through reads big */
     lv_obj_remove_style_all(sh.lens);
     lv_obj_set_size(sh.lens, LENS_W, LENS_H);
@@ -815,6 +1082,7 @@ void shell_create(void)
     lv_obj_add_event_cb(sh.menu_scr, menu_input, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(sh.menu_scr, menu_input, LV_EVENT_RELEASED, NULL);
     sh.glide = lv_timer_create(hex_glide, 16, NULL);
+    lv_timer_create(game_care_tick, 1000, NULL);
     restyle_menu();
     apps_init();
 }

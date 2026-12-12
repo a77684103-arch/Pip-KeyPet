@@ -96,19 +96,30 @@ static volatile bool bright_changed; /* the panel task applies it */
 int settings_brightness(void) { return bright; }
 void settings_bright(int pct) { bright = pct < 10 ? 10 : pct > 100 ? 100 : pct, bright_changed = true; }
 
+static int eye_shape_saved = 0;
+static uint32_t eye_color_saved = 0xFFFFFF;
+static bool rand_look_saved = false;
+
 void settings_save(void)
 {
     nvs_handle_t h;
     if (nvs_open("keypet", NVS_READWRITE, &h) != ESP_OK) return;
     uint8_t feat = 0;
     for (int f = 0; f < PIP_F_COUNT && f < 8; f++) feat |= (uint8_t)(pip_feature_on(f) << f);
+    int es = pip_eye_shape();
+    uint32_t ec = pip_eye_color();
+    bool rl = pip_random_look_on();
     nvs_set_i16(h, "power", (int16_t)pip_power_after());
     nvs_set_u8(h, "feat", feat);
     nvs_set_u8(h, "bright", (uint8_t)bright);
     nvs_set_u8(h, "eco", pip_eco_on());
     nvs_set_i8(h, "privacy", (int8_t)phone_privacy());
+    nvs_set_u8(h, "eye_shape", (uint8_t)es);
+    nvs_set_u32(h, "eye_color", ec);
+    nvs_set_u8(h, "rand_look", rl ? 1 : 0);
     nvs_commit(h);
     nvs_close(h);
+    eye_shape_saved = es, eye_color_saved = ec, rand_look_saved = rl;
 }
 
 static void profile_save(void)
@@ -124,13 +135,17 @@ static void settings_load(void)
     nvs_handle_t h;
     if (nvs_open("keypet", NVS_READONLY, &h) == ESP_OK) {
         int16_t power;
-        uint8_t feat, b, eco;
+        uint8_t feat, b, eco, es, rl;
+        uint32_t ec;
         size_t n = sizeof profile;
         if (nvs_get_i16(h, "power", &power) == ESP_OK) pip_power(power);
         if (nvs_get_u8(h, "feat", &feat) == ESP_OK)
             for (int f = 0; f < PIP_F_COUNT && f < 8; f++) pip_feature(f, feat >> f & 1);
         if (nvs_get_u8(h, "bright", &b) == ESP_OK) bright = b < 10 ? 10 : b > 100 ? 100 : b;
         if (nvs_get_u8(h, "eco", &eco) == ESP_OK) pip_eco(eco);
+        if (nvs_get_u8(h, "eye_shape", &es) == ESP_OK && es < FACE_SHAPE_COUNT) pip_set_eye_shape(es), eye_shape_saved = es;
+        if (nvs_get_u32(h, "eye_color", &ec) == ESP_OK) pip_set_eye_color(ec), eye_color_saved = ec & 0xFFFFFFu;
+        if (nvs_get_u8(h, "rand_look", &rl) == ESP_OK) pip_random_look(rl != 0), rand_look_saved = (rl != 0);
         if (nvs_get_blob(h, "profile", &profile, &n) != ESP_OK || n != sizeof profile) n = 0; /* a size of its own: the defaults stay */
         nvs_close(h);
     }
@@ -144,6 +159,21 @@ static void theme_keep(void)
     nvs_handle_t h;
     if (nvs_open("keypet", NVS_READWRITE, &h) != ESP_OK) return;
     if (nvs_set_i8(h, "theme", (int8_t)v) == ESP_OK) nvs_commit(h), theme_saved = v;
+    nvs_close(h);
+}
+
+static void eye_keep(void)
+{
+    int es = pip_eye_shape();
+    uint32_t ec = pip_eye_color();
+    bool rl = pip_random_look_on();
+    if (es == eye_shape_saved && ec == eye_color_saved && rl == rand_look_saved) return;
+    nvs_handle_t h;
+    if (nvs_open("keypet", NVS_READWRITE, &h) != ESP_OK) return;
+    if (es != eye_shape_saved) nvs_set_u8(h, "eye_shape", (uint8_t)es);
+    if (ec != eye_color_saved) nvs_set_u32(h, "eye_color", ec);
+    if (rl != rand_look_saved) nvs_set_u8(h, "rand_look", rl ? 1 : 0);
+    if (nvs_commit(h) == ESP_OK) eye_shape_saved = es, eye_color_saved = ec, rand_look_saved = rl;
     nvs_close(h);
 }
 
@@ -403,6 +433,7 @@ static void sensors_task(void *arg)
         if (pwr) shell_button(PIP_BTN_PWR);
         if (power && now - last_bat > 2000000) last_bat = now, pmu_battery();
         theme_keep();
+        eye_keep();
         pip_info_t in;
         pip_get_info(&in);
         panel_want = pip_display_level();

@@ -189,6 +189,19 @@ static float glyph(int icon, float x, float y)
         for (int i = 0; i < 5; i++) d = fminf(d, box(x - (i - 2) * 16.0f, y, 4.5f, hs[i], 4.5f));
         return d;
     }
+    case ICON_DINO: { /* Chrome T-Rex silhouette (y down) */
+        float head = box(x - 9, y + 20, 15, 11, 3.5f);
+        float snout = box(x - 16, y + 12, 8, 3.5f, 1.5f);
+        float eye = circle(x, y, 5, -22, 3.2f);
+        float neck = box(x - 2, y + 6, 8, 9, 2);
+        float body = box(x + 6, y - 7, 14, 13, 4);
+        float tail = segment(x, y, -12, 10, -31, -4, 5.0f);
+        float arm = segment(x, y, 8, 2, 20, 4, 2.4f);
+        float leg1 = box(x + 9, y - 24, 3.8f, 10, 1.5f);
+        float leg2 = box(x - 2, y - 24, 3.8f, 10, 1.5f);
+        float silhouette = fminf(fminf(fminf(head, snout), fminf(neck, body)), fminf(fminf(tail, arm), fminf(leg1, leg2)));
+        return fmaxf(silhouette, -eye);
+    }
     }
     return 1e9f;
 }
@@ -199,6 +212,24 @@ void doodle_icon_mask(int icon, uint8_t *a8, int stride, int size)
     for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++)
             a8[y * stride + x] = (uint8_t)(255 * clamp01(0.5f - glyph(icon, (x + 0.5f - size * 0.5f) * k, (y + 0.5f - size * 0.5f) * k) / k));
+}
+
+void doodle_medallion(int icon, uint32_t bg, uint32_t fg, uint32_t *px, int size)
+{
+    memset(px, 0, (size_t)size * size * 4);
+    float r = size * 0.5f - 0.8f;
+    float k = 100.0f / (2.0f * r * 0.62f);
+    for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++) {
+            float dx = x + 0.5f - size * 0.5f, dy = y + 0.5f - size * 0.5f;
+            float disc = hypotf(dx, dy) - r;
+            float a = clamp01(0.5f - disc);
+            if (a <= 0.0f) continue;
+            uint32_t *p = &px[y * size + x];
+            over(p, 0xFF000000u | bg, a);
+            float g = clamp01(0.5f - glyph(icon, dx * k, dy * k) / k);
+            if (g > 0.0f) over(p, 0xFF000000u | fg, g * a);
+        }
 }
 
 /* color: the disc (glass) or the cell panel (blocks); ink: the symbol (outline, blocks); line: the outline ring */

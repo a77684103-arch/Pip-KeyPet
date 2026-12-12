@@ -10,7 +10,6 @@
     "build": "echo 'Static app'"
   },
   "dependencies": {
-    "@google/genai": "^3.8.0",
     "express": "^4.19.2"
   }
 }

@@ -13,9 +13,9 @@
 #define SCR 466
 #define TAP_MS 300
 #define SPREAD 0.55f  /* angle of each eye from the front of the (virtual, round) head, rad */
-#define REST_SPACING 237.0f /* px between the eyes when looking straight */
+#define REST_SPACING 224.0f /* px between the eyes when looking straight */
 #define HEAD_R (REST_SPACING / (2 * 0.5227f)) /* sin(SPREAD); turning the head slides the far eye behind the near one */
-#define EYE_SCALE 1.45f /* mood table sizes -> screen */
+#define EYE_SCALE 1.60f /* mood table sizes -> screen */
 
 typedef struct { float w, h, roll, taper, lid, tilt, smile, pw, ph, square, heart, glint, spiral, veins, wet; } shape_t;
 #define SHAPE_N (int)(sizeof(shape_t) / sizeof(float))
@@ -45,84 +45,84 @@ typedef struct {
     uint32_t text_color;
 } mood_def_t;
 
-enum { FX_NONE, FX_SWEAR, FX_RAIN };
+enum { FX_NONE, FX_SWEAR, FX_RAIN, FX_HEARTS, FX_STEAM, FX_SPARKLES, FX_SWEAT, FX_ZZZ };
 
 #define S(...) .s = {__VA_ARGS__}
 static const mood_def_t moods[PIP_MOOD_COUNT] = {
     [PIP_NEUTRAL]     = {.name = "neutral"},
-    [PIP_HAPPY]       = {"happy", S(.w = 118, .h = 124, .roll = -.06f, .taper = -.1f, .smile = .42f, .pw = .36f, .ph = .38f), .gy = -.8f, .head_roll = .12f},
-    [PIP_SAD]         = {"sad", S(.w = 112, .h = 126, .roll = -.14f, .taper = .15f, .lid = .22f, .tilt = -.35f, .pw = .52f, .ph = .56f), .gy = .55f, .head_roll = -.1f, .slow = .3f},
-    [PIP_ANGRY]       = {"angry", S(.w = 114, .h = 114, .roll = .16f, .taper = .3f, .lid = .3f, .tilt = .45f, .pw = .2f, .ph = .4f), .gy = .1f},
-    [PIP_SURPRISED]   = {"surprised", S(.w = 124, .h = 160, .taper = -.05f, .pw = .24f, .ph = .26f), .gy = -.1f, .look_rate = 2},
-    [PIP_SLEEPY]      = {"sleepy", S(.w = 122, .h = 124, .lid = .5f, .tilt = -.05f, .pw = .44f, .ph = .44f), .gy = .45f, .head_roll = .08f, .slow = .5f, .blink = 1.6f},
-    [PIP_ASLEEP]      = {"asleep", S(.w = 122, .h = 124, .pw = .44f, .ph = .44f), .closed = 1, .gy = .4f, .head_roll = .1f},
-    [PIP_SKEPTICAL]   = {"skeptical", S(.w = 128, .h = 76, .roll = .04f, .lid = .08f, .pw = .52f, .ph = .3f), .lid_asym = .28f, .head_roll = -.06f},
-    [PIP_CURIOUS]     = {"curious", S(.w = 124, .h = 148, .taper = -.05f, .pw = .5f, .ph = .54f), .lid_asym = -.1f, .gy = -.1f, .head_roll = .22f},
-    [PIP_LOVE]        = {"love", S(.w = 120, .h = 128, .taper = -.08f, .smile = .2f, .pw = .46f, .ph = .46f, .heart = 1), .gy = -.15f, .head_roll = .1f, .blush = .6f},
-    [PIP_DIZZY]       = {"dizzy", S(.w = 120, .h = 128, .lid = .12f, .pw = .34f, .ph = .34f), .lid_asym = .1f},
-    [PIP_OUCH]        = {"ouch", S(.w = 126, .h = 26, .roll = .3f, .pw = .2f, .ph = .2f)},
+    [PIP_HAPPY]       = {"happy", S(.w = 118, .h = 124, .roll = -.06f, .taper = -.1f, .smile = .42f), .gy = -.8f, .head_roll = .12f},
+    [PIP_SAD]         = {"sad", S(.w = 112, .h = 126, .roll = -.14f, .taper = .15f, .lid = .22f, .tilt = -.35f), .gy = .55f, .head_roll = -.1f, .slow = .3f},
+    [PIP_ANGRY]       = {"angry", S(.w = 114, .h = 114, .roll = .16f, .taper = .3f, .lid = .3f, .tilt = .45f, .pw = .28f, .ph = .41f), .gy = .1f, .fx = FX_STEAM},
+    [PIP_SURPRISED]   = {"surprised", S(.w = 124, .h = 160, .taper = -.05f, .pw = .28f, .ph = .41f), .gy = -.1f, .look_rate = 2},
+    [PIP_SLEEPY]      = {"sleepy", S(.w = 122, .h = 124, .lid = .5f, .tilt = -.05f), .gy = .45f, .head_roll = .08f, .slow = .5f, .blink = 1.6f},
+    [PIP_ASLEEP]      = {"asleep", S(.w = 122, .h = 124), .closed = 1, .gy = .4f, .head_roll = .1f, .fx = FX_ZZZ},
+    [PIP_SKEPTICAL]   = {"skeptical", S(.w = 128, .h = 76, .roll = .04f, .lid = .08f), .lid_asym = .28f, .head_roll = -.06f},
+    [PIP_CURIOUS]     = {"curious", S(.w = 124, .h = 148, .taper = -.05f, .pw = .43f, .ph = .62f), .lid_asym = -.1f, .gy = -.1f, .head_roll = .22f, .text = "?", .text_color = 0xFFFFFF},
+    [PIP_LOVE]        = {"love", S(.w = 120, .h = 128, .taper = -.08f, .smile = .2f, .pw = .46f, .ph = .46f, .heart = 1), .gy = -.15f, .head_roll = .1f, .blush = .6f, .fx = FX_HEARTS},
+    [PIP_DIZZY]       = {"dizzy", S(.w = 120, .h = 128, .lid = .12f), .lid_asym = .1f},
+    [PIP_OUCH]        = {"ouch", S(.w = 126, .h = 26, .roll = .3f)},
 
-    [PIP_STONED]      = {"stoned", S(.w = 124, .h = 122, .roll = -.04f, .lid = .42f, .tilt = -.04f, .smile = .24f, .pw = .46f, .ph = .48f, .veins = 1),
+    [PIP_STONED]      = {"stoned", S(.w = 124, .h = 122, .roll = -.04f, .lid = .42f, .tilt = -.04f, .smile = .24f, .pw = .43f, .ph = .62f, .veins = 1),
                          .gy = .1f, .head_roll = .1f, .tint = 0xFFE4E0, .look_amp = .5f, .slow = .75f, .sway_x = .06f, .sway_y = .04f, .blink = .6f},
     [PIP_PINKEYE]     = {"pinkeye", S(.w = 118, .h = 128, .lid = .25f, .tilt = -.1f), .gy = .2f, .lid_asym = .4f, .size_asym = .08f, .tint = 0xFF8C88, .slow = .2f, .blink = 2.5f},
-    [PIP_NAUSEOUS]    = {"nauseous", S(.w = 116, .h = 124, .roll = -.06f, .lid = .3f, .tilt = -.2f, .pw = .38f, .ph = .4f), .gy = .2f, .lid_asym = .12f,
+    [PIP_NAUSEOUS]    = {"nauseous", S(.w = 116, .h = 124, .roll = -.06f, .lid = .3f, .tilt = -.2f), .gy = .2f, .lid_asym = .12f,
                          .tint = 0xD2F2B4, .slow = .4f, .sway_x = .12f, .sway_y = .08f},
-    [PIP_SICK]        = {"sick", S(.w = 112, .h = 118, .lid = .38f, .tilt = -.15f, .pw = .36f, .ph = .38f), .gy = .35f, .tint = 0xC6D0DA, .slow = .5f, .tremble = 1, .blink = 1.5f},
-    [PIP_TIRED]       = {"tired", S(.w = 120, .h = 120, .lid = .45f, .tilt = -.12f, .pw = .42f, .ph = .44f), .gy = .3f, .look_amp = .6f, .slow = .45f, .blink = 1.8f},
+    [PIP_SICK]        = {"sick", S(.w = 112, .h = 118, .lid = .38f, .tilt = -.15f), .gy = .35f, .tint = 0xC6D0DA, .slow = .5f, .tremble = 1, .blink = 1.5f},
+    [PIP_TIRED]       = {"tired", S(.w = 120, .h = 120, .lid = .45f, .tilt = -.12f), .gy = .3f, .look_amp = .6f, .slow = .45f, .blink = 1.8f},
     [PIP_EXHAUSTED]   = {"exhausted", S(.w = 118, .h = 112, .roll = -.06f, .lid = .62f, .tilt = -.15f), .gy = .45f, .head_roll = .12f, .slow = .7f, .sway_y = .05f, .blink = 2},
 
-    [PIP_ANNOYED]     = {"annoyed", S(.w = 116, .h = 124, .roll = .06f, .lid = .2f, .tilt = .22f, .pw = .36f, .ph = .4f), .gx = .5f, .look_rate = .5f, .look_amp = .3f},
-    [PIP_FURIOUS]     = {"furious", S(.w = 112, .h = 110, .roll = .2f, .taper = .35f, .lid = .36f, .tilt = .6f, .pw = .16f, .ph = .34f), .tint = 0xFFD6CC, .look_amp = .3f, .tremble = 1.2f},
-    [PIP_RAGE]        = {"rage", S(.w = 110, .h = 106, .roll = .24f, .taper = .4f, .lid = .38f, .tilt = .7f, .pw = .14f, .ph = .3f), .tint = 0xFF3A28,
-                         .look_rate = .3f, .look_amp = .2f, .tremble = 3},
-    [PIP_SWEARING]    = {"swearing", S(.w = 118, .h = 118, .roll = .16f, .taper = .28f, .lid = .3f, .tilt = .5f, .pw = .2f, .ph = .38f), .look_rate = .5f,
+    [PIP_ANNOYED]     = {"annoyed", S(.w = 116, .h = 124, .roll = .06f, .lid = .2f, .tilt = .22f), .gx = .5f, .look_rate = .5f, .look_amp = .3f},
+    [PIP_FURIOUS]     = {"furious", S(.w = 112, .h = 110, .roll = .2f, .taper = .35f, .lid = .36f, .tilt = .6f, .pw = .24f, .ph = .34f), .tint = 0xFFD6CC, .look_amp = .3f, .tremble = 1.2f, .fx = FX_STEAM},
+    [PIP_RAGE]        = {"rage", S(.w = 110, .h = 106, .roll = .24f, .taper = .4f, .lid = .38f, .tilt = .7f, .pw = .24f, .ph = .34f), .tint = 0xFF3A28,
+                         .look_rate = .3f, .look_amp = .2f, .tremble = 3, .fx = FX_STEAM},
+    [PIP_SWEARING]    = {"swearing", S(.w = 118, .h = 118, .roll = .16f, .taper = .28f, .lid = .3f, .tilt = .5f, .pw = .28f, .ph = .41f), .look_rate = .5f,
                          .tremble = 1.5f, .fx = FX_SWEAR},
-    [PIP_INDIGNANT]   = {"indignant", S(.w = 122, .h = 146, .roll = .08f, .lid = .12f, .tilt = .35f, .pw = .26f, .ph = .3f), .gy = -.2f, .head_roll = -.08f, .look_rate = 1.5f},
-    [PIP_BELLIGERENT] = {"belligerent", S(.w = 116, .h = 112, .roll = .18f, .taper = .25f, .lid = .34f, .tilt = .5f, .pw = .3f, .ph = .42f), .gy = -.5f,
+    [PIP_INDIGNANT]   = {"indignant", S(.w = 122, .h = 146, .roll = .08f, .lid = .12f, .tilt = .35f, .pw = .28f, .ph = .41f), .gy = -.2f, .head_roll = -.08f, .look_rate = 1.5f},
+    [PIP_BELLIGERENT] = {"belligerent", S(.w = 116, .h = 112, .roll = .18f, .taper = .25f, .lid = .34f, .tilt = .5f, .pw = .28f, .ph = .41f), .gy = -.5f,
                          .look_rate = .4f, .look_amp = .2f},
-    [PIP_HURT]        = {"hurt", S(.w = 114, .h = 124, .roll = -.12f, .lid = .2f, .tilt = -.32f, .pw = .5f, .ph = .54f, .glint = 1, .wet = 1),
-                         .gx = -.3f, .gy = .3f, .head_roll = -.12f, .look_amp = .3f, .slow = .3f, .tremble = .4f},
+    [PIP_HURT]        = {"hurt", S(.w = 118, .h = 132, .roll = -.14f, .lid = .18f, .tilt = -.36f, .pw = .44f, .ph = .62f, .glint = 1, .wet = 1),
+                         .gx = 0.0f, .gy = -.08f, .head_roll = -.10f, .blush = .45f, .look_amp = .25f, .slow = .2f, .tremble = .3f},
 
-    [PIP_DISGUSTED]   = {"disgusted", S(.w = 118, .h = 104, .roll = -.1f, .lid = .3f, .tilt = -.1f, .smile = .25f, .pw = .32f, .ph = .34f), .gx = -.8f, .gy = .35f,
+    [PIP_DISGUSTED]   = {"disgusted", S(.w = 118, .h = 104, .roll = -.1f, .lid = .3f, .tilt = -.1f, .smile = .25f), .gx = -.8f, .gy = .35f,
                          .head_roll = -.15f, .lid_asym = .2f, .tint = 0xE8F4D4},
-    [PIP_SUSPICIOUS]  = {"suspicious", S(.w = 124, .h = 86, .lid = .44f, .tilt = .08f, .pw = .32f, .ph = .3f), .head_roll = .08f, .lid_asym = .08f,
+    [PIP_SUSPICIOUS]  = {"suspicious", S(.w = 124, .h = 86, .lid = .44f, .tilt = .08f, .pw = .29f, .ph = .42f), .head_roll = .08f, .lid_asym = .08f,
                          .look_rate = .25f, .look_amp = .12f, .slow = .3f}, /* stares right at you */
-    [PIP_CYNICAL]     = {"cynical", S(.w = 120, .h = 108, .lid = .42f, .tilt = -.08f, .pw = .34f, .ph = .36f), .gx = .3f, .gy = -.85f, .head_roll = .1f, .lid_asym = .1f,
+    [PIP_CYNICAL]     = {"cynical", S(.w = 120, .h = 108, .lid = .42f, .tilt = -.08f), .gx = .3f, .gy = -.85f, .head_roll = .1f, .lid_asym = .1f,
                          .look_rate = .3f},
-    [PIP_AFRAID]      = {"afraid", S(.w = 126, .h = 160, .roll = -.1f, .taper = -.1f, .lid = .08f, .tilt = -.3f, .pw = .18f, .ph = .2f), .gy = .1f,
+    [PIP_AFRAID]      = {"afraid", S(.w = 126, .h = 160, .roll = -.1f, .taper = -.1f, .lid = .08f, .tilt = -.3f, .pw = .23f, .ph = .33f), .gy = .1f,
                          .look_rate = 2.5f, .look_amp = .5f, .tremble = 2.2f},
-    [PIP_NERVOUS]     = {"nervous", S(.w = 118, .h = 140, .lid = .06f, .tilt = -.15f, .pw = .3f, .ph = .32f), .look_rate = 4, .look_amp = .7f, .tremble = .8f, .blink = 2.2f},
-    [PIP_DESPONDENT]  = {"despondent", S(.w = 108, .h = 114, .roll = -.12f, .lid = .34f, .tilt = -.4f, .pw = .42f, .ph = .46f), .gy = .7f, .head_roll = -.1f,
+    [PIP_NERVOUS]     = {"nervous", S(.w = 118, .h = 140, .lid = .06f, .tilt = -.15f), .look_rate = 4, .look_amp = .7f, .tremble = .8f, .blink = 2.2f, .fx = FX_SWEAT},
+    [PIP_DESPONDENT]  = {"despondent", S(.w = 108, .h = 114, .roll = -.12f, .lid = .34f, .tilt = -.4f), .gy = .7f, .head_roll = -.1f,
                          .look_rate = .4f, .look_amp = .4f, .slow = .6f},
-    [PIP_LONELY]      = {"lonely", S(.w = 100, .h = 112, .roll = -.08f, .lid = .18f, .tilt = -.25f, .pw = .46f, .ph = .5f), .gx = -.6f, .gy = .5f, .tint = 0xD4DCE8,
-                         .look_rate = .4f, .slow = .5f},
-    [PIP_GLOOMY]      = {"gloomy", S(.w = 118, .h = 104, .lid = .5f, .tilt = .02f, .pw = .36f, .ph = .38f), .gy = .45f, .tint = 0x9EA3AA, .look_rate = .3f, .slow = .5f,
+    [PIP_LONELY]      = {"lonely", S(.w = 120, .h = 136, .roll = -.14f, .lid = .16f, .tilt = -.34f, .pw = .45f, .ph = .64f, .glint = 1, .wet = 1),
+                         .gx = 0.0f, .gy = -.12f, .head_roll = .12f, .blush = .5f, .look_rate = .35f, .look_amp = .2f, .slow = .2f, .sway_y = .04f},
+    [PIP_GLOOMY]      = {"gloomy", S(.w = 118, .h = 104, .lid = .5f, .tilt = .02f), .gy = .45f, .tint = 0x9EA3AA, .look_rate = .3f, .slow = .5f,
                          .fx = FX_RAIN},
-    [PIP_DULL]        = {"dull", S(.w = 122, .h = 126, .lid = .35f, .pw = .3f, .ph = .32f), .head_roll = .15f, .lid_asym = .1f, .cross = .7f, .look_rate = .3f,
+    [PIP_DULL]        = {"dull", S(.w = 122, .h = 126, .lid = .35f), .head_roll = .15f, .lid_asym = .1f, .cross = .7f, .look_rate = .3f,
                          .slow = .6f, .blink = .5f},
-    [PIP_SHY]         = {"shy", S(.w = 112, .h = 124, .roll = -.06f, .lid = .12f, .tilt = -.15f, .smile = .15f, .pw = .44f, .ph = .46f), .gx = -.7f, .gy = .55f,
+    [PIP_SHY]         = {"shy", S(.w = 112, .h = 124, .roll = -.06f, .lid = .12f, .tilt = -.15f, .smile = .15f, .pw = .43f, .ph = .62f), .gx = -.7f, .gy = .55f,
                          .head_roll = -.15f, .blush = .9f, .look_rate = .6f, .look_amp = .4f},
-    [PIP_SMUG]        = {"smug", S(.w = 124, .h = 104, .lid = .38f, .tilt = -.06f, .smile = .3f, .pw = .36f, .ph = .38f), .gx = .35f, .gy = -.1f, .head_roll = .14f,
+    [PIP_SMUG]        = {"smug", S(.w = 124, .h = 104, .lid = .38f, .tilt = -.06f, .smile = .3f), .gx = .35f, .gy = -.1f, .head_roll = .14f,
                          .lid_asym = .08f, .look_rate = .4f, .slow = .2f},
-    [PIP_BORED]       = {"bored", S(.w = 122, .h = 114, .lid = .45f, .tilt = -.04f, .pw = .34f, .ph = .36f), .gx = .5f, .gy = -.5f, .look_rate = .3f, .slow = .5f, .blink = .7f},
-    [PIP_SHOCKED]     = {"shocked", S(.w = 138, .h = 172, .taper = -.08f, .pw = .14f, .ph = .15f), .look_rate = .02f, .look_amp = .05f, .tremble = 1, .blink = .05f,
+    [PIP_BORED]       = {"bored", S(.w = 122, .h = 114, .lid = .45f, .tilt = -.04f), .gx = .5f, .gy = -.5f, .look_rate = .3f, .slow = .5f, .blink = .7f},
+    [PIP_SHOCKED]     = {"shocked", S(.w = 138, .h = 172, .taper = -.08f, .pw = .21f, .ph = .30f), .look_rate = .02f, .look_amp = .05f, .tremble = 1, .blink = .05f,
                          .text = "!", .text_color = 0xFFFFFF},
-    [PIP_DISMAYED]    = {"dismayed", S(.w = 118, .h = 146, .roll = -.12f, .lid = .12f, .tilt = -.4f, .pw = .3f, .ph = .32f), .gy = .1f, .look_rate = 2.5f,
+    [PIP_DISMAYED]    = {"dismayed", S(.w = 118, .h = 146, .roll = -.12f, .lid = .12f, .tilt = -.4f), .gy = .1f, .look_rate = 2.5f,
                          .look_amp = .6f, .tremble = .6f},
-    [PIP_PUZZLED]     = {"puzzled", S(.w = 120, .h = 132, .pw = .36f, .ph = .38f), .gx = .3f, .gy = -.3f, .head_roll = -.22f, .lid_asym = .3f, .size_asym = -.15f,
+    [PIP_PUZZLED]     = {"puzzled", S(.w = 120, .h = 132), .gx = .3f, .gy = -.3f, .head_roll = -.22f, .lid_asym = .3f, .size_asym = -.15f,
                          .look_rate = .5f, .text = "?", .text_color = 0xFFFFFF},
 
-    [PIP_AMAZED]      = {"amazed", S(.w = 132, .h = 160, .taper = -.06f, .pw = .48f, .ph = .5f, .glint = 1), .gy = -.25f, .look_rate = .5f, .look_amp = .4f},
+    [PIP_AMAZED]      = {"amazed", S(.w = 132, .h = 160, .taper = -.06f, .pw = .43f, .ph = .62f, .glint = 1), .gy = -.25f, .look_rate = .5f, .look_amp = .4f, .fx = FX_SPARKLES},
     /* one brow down, the other eye wide, chin up, looking right at you, and a wink now and then */
-    [PIP_CHEEKY]      = {"cheeky", S(.w = 120, .h = 126, .lid = .22f, .tilt = .35f, .smile = .12f, .pw = .36f, .ph = .4f), .gy = -.25f, .head_roll = -.18f,
+    [PIP_CHEEKY]      = {"cheeky", S(.w = 120, .h = 126, .lid = .22f, .tilt = .35f, .smile = .12f), .gy = -.25f, .head_roll = -.18f,
                          .lid_asym = -.3f, .size_asym = .1f, .look_rate = 1.2f, .look_amp = .3f, .wink = 2.8f},
-    [PIP_CONTENT]     = {"content", S(.w = 124, .h = 124, .roll = -.06f, .taper = -.1f, .smile = .72f, .pw = .36f, .ph = .38f), .gy = -.3f, .head_roll = .1f, .look_rate = .3f, .slow = .4f, .blink = .6f},
-    [PIP_COMFY]       = {"comfy", S(.w = 124, .h = 118, .lid = .38f, .smile = .2f, .pw = .4f, .ph = .42f), .gy = .1f, .look_rate = .3f, .slow = .6f, .blink = .5f},
+    [PIP_CONTENT]     = {"content", S(.w = 124, .h = 124, .roll = -.06f, .taper = -.1f, .smile = .72f), .gy = -.3f, .head_roll = .1f, .look_rate = .3f, .slow = .4f, .blink = .6f},
+    [PIP_COMFY]       = {"comfy", S(.w = 124, .h = 118, .lid = .38f, .smile = .2f), .gy = .1f, .look_rate = .3f, .slow = .6f, .blink = .5f},
 
     /* looking right at you, the head nods / shakes */
-    [PIP_YES]         = {"yes", S(.w = 120, .h = 130, .taper = -.05f, .smile = .25f, .pw = .42f, .ph = .44f, .glint = .4f), .head_roll = .06f,
+    [PIP_YES]         = {"yes", S(.w = 120, .h = 130, .taper = -.05f, .smile = .25f, .glint = .4f), .head_roll = .06f,
                          .look_rate = .1f, .look_amp = .1f, .nod = .13f},
-    [PIP_NO]          = {"no", S(.w = 118, .h = 120, .roll = .04f, .lid = .2f, .tilt = .2f, .pw = .36f, .ph = .4f), .look_rate = .1f, .look_amp = .1f,
+    [PIP_NO]          = {"no", S(.w = 118, .h = 120, .roll = .04f, .lid = .2f, .tilt = .2f), .look_rate = .1f, .look_amp = .1f,
                          .wag = .2f},
 };
 #undef S
@@ -132,8 +132,8 @@ static shape_t mood_shape(const mood_def_t *m)
     shape_t s = m->s;
     if (!s.w) s.w = 118;
     if (!s.h) s.h = 138;
-    if (!s.pw) s.pw = .40f;
-    if (!s.ph) s.ph = .44f;
+    if (!s.pw) s.pw = .36f;
+    if (!s.ph) s.ph = .52f;
     return s;
 }
 static float or1(float v) { return v ? v : 1; }
@@ -163,7 +163,7 @@ static struct {
     bool meet_pending;
     spring_t shape[2][SHAPE_N];
     spring_t open, squash, look_x, look_y, head_yaw, head_pitch, head_roll, dizzy;
-    spring_t tint[3], blush, tremble, nod, wag;
+    spring_t tint[3], blush, tremble, nod, wag, closed_gaze;
     const char *text_shown;
     float wink_t, next_wink;
     /* scene effects */
@@ -186,13 +186,25 @@ static struct {
     void (*on_swipe)(int dir);
     int fx_shown;
     float spawn_t;
-    float t, blink_t, next_blink, next_look, tgx, tgy, idle_roll, beat;
+    float t, blink_t, next_blink, next_look, tgx, tgy, idle_roll, beat, eye_k;
+    bool double_blink;
     float micro_x, micro_y, next_micro;
+    int tap_count, tap_threshold;
+    float last_tap_at;
+    int eye_shape;
+    uint32_t eye_color;
+    bool random_look;
     bool touching, petting;
     float fx, fy, path, frame_ms;
     uint32_t last_tick, press_tick, last_draw;
     bool eco;
-} s = {.bat_pct = -1, .intro = -1, .last_bang = -10}; /* the battery is unknown until the power chip says */
+    /* sleep & AOD */
+    lv_obj_t *aod_clock;
+    bool aod, manual_sleep;
+    float nap_in, nap_left;
+    int wake_taps, last_aod_min;
+    float last_wake_tap;
+} s = {.bat_pct = -1, .intro = -1, .last_bang = -10, .last_tap_at = -10, .last_wake_tap = -10, .last_aod_min = -1, .nap_in = 540.0f, .nap_left = -1.0f, .tap_threshold = 5, .eye_k = 900.0f, .eye_color = 0xFFFFFF}; /* the battery is unknown until the power chip says */
 
 static float frand(float a, float b) { return a + (b - a) * (float)lv_rand(0, 10000) / 10000.0f; }
 static void blink(void) { s.blink_t = 0; }
@@ -262,14 +274,67 @@ static void react(int mood, float secs, const char *name)
 void pip_react(int mood, float secs, const char *name) { react(mood, secs, name); }
 void pip_on_swipe(void (*cb)(int dir)) { s.on_swipe = cb; }
 
+static void sleep_enter(bool manual, const char *why)
+{
+    s.aod = true;
+    s.manual_sleep = manual;
+    s.dark = false;
+    s.dark_in = 0;
+    s.wake_taps = 0;
+    s.last_wake_tap = -10.0f;
+    s.touching = false;
+    s.petting = false;
+    s.nap_left = manual ? -1.0f : frand(60.0f, 180.0f);
+    s.pet.asleep = true;
+    s.pet.bedded = manual;
+    react(PIP_ASLEEP, INFINITY, why);
+}
+
+static void sleep_wake(const char *why)
+{
+    s.aod = false;
+    s.manual_sleep = false;
+    s.nap_left = -1.0f;
+    s.nap_in = frand(480.0f, 900.0f);
+    s.wake_taps = 0;
+    s.last_wake_tap = -10.0f;
+    s.dark = false;
+    s.dark_in = 0;
+    pet_event(&s.pet, PET_WAKE);
+    s.pet.asleep = false;
+    s.pet.bedded = false;
+    react(PIP_SLEEPY, 4.5f, why);
+    blink();
+}
+
 void pip_set_mood(int mood)
 {
     s.mood = (mood % PIP_MOOD_COUNT + PIP_MOOD_COUNT) % PIP_MOOD_COUNT;
     s.auto_mood = false;
+    if (s.mood == PIP_ASLEEP) {
+        s.aod = true;
+        s.manual_sleep = true;
+        s.nap_left = -1.0f;
+        s.pet.asleep = true;
+        s.pet.bedded = true;
+    } else {
+        s.aod = false;
+        s.manual_sleep = false;
+        s.nap_left = -1.0f;
+        s.pet.asleep = false;
+        s.pet.bedded = false;
+    }
     say(mood_voice(s.mood)); /* picked by hand: he says it */
 }
 
 void pip_auto(bool on) { s.auto_mood = on; }
+
+void pip_set_eye_shape(int shape) { s.eye_shape = (shape >= 0 && shape < FACE_SHAPE_COUNT) ? shape : FACE_SHAPE_DEFAULT; }
+int pip_eye_shape(void) { return s.eye_shape; }
+void pip_set_eye_color(uint32_t rgb) { s.eye_color = rgb & 0xFFFFFFu; }
+uint32_t pip_eye_color(void) { return s.eye_color; }
+void pip_random_look(bool on) { s.random_look = on; s.next_look = 0; }
+bool pip_random_look_on(void) { return s.random_look; }
 
 void pip_time(int64_t now, int tz_min)
 {
@@ -280,7 +345,17 @@ void pip_time(int64_t now, int tz_min)
     bool bat = FEAT(PIP_F_BATTERY), charging = bat && s.bat_charging; /* what the mood tree reads of the battery */
     if (charging && !s.pet.charging) s.pet.charge_since = s.pet.last;
     s.pet.charging = charging, s.pet.bat = (int8_t)(bat ? s.bat_pct : -1);
-    if (s.auto_mood) s.mood = pet_settle(&s.pet, tz_min);
+    if (s.aod) s.pet.asleep = true;
+    if (s.auto_mood) {
+        if (!s.pet.bedded && !s.aod && s.pet.asleep) s.pet.asleep = false;
+        int m = pet_settle(&s.pet, tz_min);
+        if (!s.pet.bedded && !s.aod) {
+            if (m == PIP_ASLEEP) m = PIP_NEUTRAL;
+            else if (m == PIP_SLEEPY && s.pet.energy >= 0.10f) m = PIP_COMFY;
+            else if (m == PIP_EXHAUSTED && s.pet.energy >= 0.10f) m = PIP_BORED;
+        }
+        s.mood = s.aod ? PIP_ASLEEP : m;
+    }
 }
 
 /* the battery is his dinner: plugged in he cheers up and eats, a little every reading, until the charger goes */
@@ -330,10 +405,11 @@ void pip_note(void)
     memset(s.notes, 0, sizeof s.notes);
 }
 
-/* lying face down the screen goes dark a second after he falls asleep; turned over, or a button, wakes it */
+/* lying face down or sleeping keeps AOD active */
 #define DARK_AFTER_S 1.0f
 #define DARK_AGAIN_S 5.0f /* woken by a button while still face down: dark again after this */
 bool pip_display_on(void) { return !s.dark; }
+bool pip_is_asleep(void) { return s.pet.asleep || s.aod; }
 
 /* Power: left alone for a while (no touch, no button, not picked up, nothing from the phone) the screen dims, then goes
    dark and the face stops drawing - the face and the panel are most of the battery. A touch, a button, picking him up
@@ -348,13 +424,13 @@ static struct {
 void pip_power(int seconds) { pw.after = seconds < 0 ? 0 : seconds, pw.idle = 0; }
 int pip_power_after(void) { return pw.after; }
 void pip_hold_awake(bool on) { pw.hold = on; }
-int pip_display_level(void) { return s.dark ? 0 : pw.dim ? 25 : 100; }
+int pip_display_level(void) { return s.dark ? 0 : s.aod ? 20 : pw.dim ? 25 : 100; }
 
 static void light_up(void)
 {
     pw.idle = 0, pw.dozed = pw.dim = false;
     s.dark = false;
-    s.dark_in = s.imu.face_down && FEAT(PIP_F_FACEDOWN) ? DARK_AGAIN_S : 0;
+    s.dark_in = (s.imu.face_down && FEAT(PIP_F_FACEDOWN) && !s.aod) ? DARK_AGAIN_S : 0;
 }
 
 void pip_seen(void)
@@ -393,13 +469,23 @@ static void poke(void)
         return;
     }
     if (s.greet_t > 0) return; /* the touch that brought him back is not a poke */
+    if (s.react_mood == PIP_ANGRY && s.react_left > 0) {
+        say(VOICE_GROWL);
+        return;
+    }
     pet_event(&s.pet, PET_POKE);
-    if ((s.annoy += 1) >= 2.5f) { /* about three pokes in a row; keep at it and he goes furious, red, swearing */
-        int r = pet_event(&s.pet, PET_FED_UP);
-        react(r, r == PIP_SWEARING ? 4.0f : 2.5f, "fed up");
-        s.annoy = 0;
+    if (s.t - s.last_tap_at > 2.5f) {
+        s.tap_count = 0;
+        s.tap_threshold = 4 + (int)lv_rand(0, 2);
+    }
+    s.tap_count++;
+    s.last_tap_at = s.t;
+    if (s.tap_count >= s.tap_threshold) {
+        s.tap_count = 0;
+        s.tap_threshold = 4 + (int)lv_rand(0, 2);
+        react(PIP_ANGRY, 6.0f, "fed up");
     } else {
-        react(PIP_OUCH, 0.45f, "poke");
+        react(PIP_OUCH, 0.28f, "poke");
     }
 }
 
@@ -407,8 +493,15 @@ void pip_meet(void) { meet(); }
 
 void pip_button(int id)
 {
+    if (pip_is_asleep()) {
+        if (id == PIP_BTN_PWR) sleep_wake("button");
+        return;
+    }
+    if (id == PIP_BTN_BOOT) {
+        if (!pw.hold) sleep_enter(true, "manual sleep");
+        return;
+    }
     if (id == PIP_BTN_PWR) meet();
-    else blink(); /* BOOT: free for now */
 }
 
 void pip_key(char k)
@@ -434,12 +527,13 @@ void pip_imu(float ax, float ay, float az, float dt)
         if (n > 0.1f && d / n < 0.906f) light_up(); /* turned more than 25 degrees */
     }
     if (!FEAT(PIP_F_FACEDOWN)) ev &= ~(IMU_FACE_DOWN | IMU_FACE_UP);
-    if (ev & IMU_FACE_DOWN) { react(PIP_ASLEEP, INFINITY, "face down"); pet_event(&s.pet, PET_SLEEP); s.dark_in = DARK_AFTER_S; }
+    if ((ev & IMU_FACE_DOWN) && !pw.hold) {
+        sleep_enter(false, "face down");
+        pet_event(&s.pet, PET_SLEEP);
+    }
     if (ev & IMU_FACE_UP) {
-        s.dark = false, s.dark_in = 0;
-        int r = pet_event(&s.pet, PET_WAKE);
-        react(r >= 0 ? r : PIP_SURPRISED, 1.5f, "woke up");
-        blink();
+        if (s.aod || s.pet.asleep) sleep_wake("woke up");
+        else { s.dark = false; s.dark_in = 0; }
     }
     if ((ev & IMU_UPSIDE) && !s.pet.asleep) react(PIP_PUZZLED, INFINITY, "upside down"); /* the world turned over */
     if ((ev & IMU_UPRIGHT) && s.react_mood >= 0 && !strcmp(s.react_name, "upside down")) s.react_left = 0;
@@ -464,7 +558,12 @@ void pip_get_info(pip_info_t *o)
 typedef struct { lv_obj_t *o; float x, y, vx, vy, life, max; } part_t;
 #define N_SWEAR 2
 #define N_DROPS 28
-static part_t swear[N_SWEAR], drops[N_DROPS];
+#define N_HEARTS 6
+#define N_STEAM 4
+#define N_SPARKLES 3
+#define N_SWEAT 2
+#define N_ZZZ 3
+static part_t swear[N_SWEAR], drops[N_DROPS], hearts[N_HEARTS], steam[N_STEAM], sparkles[N_SPARKLES], sweat[N_SWEAT], zzz[N_ZZZ];
 
 static part_t *free_part(part_t *pool, int n)
 {
@@ -495,6 +594,12 @@ static void animate(part_t *pool, int n, float dt)
     }
 }
 
+static void clear_pool(part_t *pool, int n)
+{
+    for (int i = 0; i < n; i++)
+        if (pool[i].life > 0) pool[i].life = 0, lv_obj_add_flag(pool[i].o, LV_OBJ_FLAG_HIDDEN);
+}
+
 static lv_obj_t *sprite(lv_obj_t *parent, int w, int h, void (*draw)(uint32_t *, int, int))
 {
     lv_draw_buf_t *b = lv_draw_buf_create(w, h, LV_COLOR_FORMAT_ARGB8888, 0);
@@ -506,11 +611,58 @@ static lv_obj_t *sprite(lv_obj_t *parent, int w, int h, void (*draw)(uint32_t *,
     return img;
 }
 
+static void draw_heart_sprite(uint32_t *px, int w, int h)
+{
+    memset(px, 0, (size_t)w * h * 4);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float u = (x + 0.5f - w * 0.5f) / (w * 0.42f);
+            float v = -(y + 0.5f - h * 0.54f) / (h * 0.42f);
+            float au = fabsf(u);
+            float val = au * au + (v - sqrtf(au + 1e-4f)) * (v - sqrtf(au + 1e-4f)) - 0.82f;
+            float a = fminf(1.0f, fmaxf(0.0f, 0.5f - val * 8.0f));
+            if (a > 0) px[y * w + x] = ((uint32_t)(a * 255) << 24) | 0xFF6B98u;
+        }
+}
+
+static void draw_sparkle_sprite(uint32_t *px, int w, int h)
+{
+    memset(px, 0, (size_t)w * h * 4);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float u = fabsf(x + 0.5f - w * 0.5f) / (w * 0.46f);
+            float v = fabsf(y + 0.5f - h * 0.5f) / (h * 0.46f);
+            float d = powf(u + 1e-4f, 0.45f) + powf(v + 1e-4f, 0.45f) - 1.0f;
+            float a = fminf(1.0f, fmaxf(0.0f, 0.5f - d * 10.0f));
+            if (a > 0) px[y * w + x] = ((uint32_t)(a * 255) << 24) | 0xFFE875u;
+        }
+}
+
+static void draw_sweat_sprite(uint32_t *px, int w, int h)
+{
+    memset(px, 0, (size_t)w * h * 4);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float u = (x + 0.5f - w * 0.5f) / (w * 0.42f);
+            float t = (y + 0.5f) / h; /* 0 tip at top .. 1 round bottom */
+            float r = t < 0.65f ? t / 0.65f : sqrtf(fmaxf(0.0f, 1.0f - (t - 0.65f) / 0.35f * (t - 0.65f) / 0.35f));
+            float d = (fabsf(u) - r * 0.85f) * 8.0f;
+            float a = (t > 0.05f && t < 0.96f) ? fminf(1.0f, fmaxf(0.0f, 0.5f - d)) : 0.0f;
+            if (a > 0) px[y * w + x] = ((uint32_t)(a * 255) << 24) | 0x56D1FFu;
+        }
+}
+
 static void effects(int fx, float dt)
 {
     if (fx != s.fx_shown) {
         lv_obj_set_flag(s.rain_cloud, LV_OBJ_FLAG_HIDDEN, fx != FX_RAIN);
         s.fx_shown = fx, s.spawn_t = 0;
+    }
+    if (fx == FX_NONE && s.dark) {
+        clear_pool(swear, N_SWEAR); clear_pool(drops, N_DROPS);
+        clear_pool(hearts, N_HEARTS); clear_pool(steam, N_STEAM);
+        clear_pool(sparkles, N_SPARKLES); clear_pool(sweat, N_SWEAT); clear_pool(zzz, N_ZZZ);
+        return;
     }
     s.spawn_t -= dt;
     part_t *p;
@@ -530,9 +682,39 @@ static void effects(int fx, float dt)
         launch(p, cx + frand(30, 140), 92, -25, frand(300, 360), 1.0f);
         s.spawn_t = frand(0.03f, 0.08f);
     }
+    if (fx == FX_HEARTS && s.spawn_t <= 0 && (p = free_part(hearts, N_HEARTS))) {
+        float side = lv_rand(0, 1) ? 1.0f : -1.0f;
+        launch(p, SCR / 2 + side * frand(48, 118), frand(96, 122), side * frand(12, 30), frand(-64, -40), frand(1.1f, 1.5f));
+        s.spawn_t = frand(0.24f, 0.42f);
+    }
+    if (fx == FX_STEAM && s.spawn_t <= 0 && (p = free_part(steam, N_STEAM))) {
+        float side = lv_rand(0, 1) ? 1.0f : -1.0f;
+        launch(p, SCR / 2 + side * frand(76, 112), 124, side * frand(22, 42), frand(-72, -48), frand(0.75f, 1.1f));
+        s.spawn_t = frand(0.22f, 0.40f);
+    }
+    if (fx == FX_SPARKLES && s.spawn_t <= 0 && (p = free_part(sparkles, N_SPARKLES))) {
+        float side = lv_rand(0, 1) ? 1.0f : -1.0f;
+        launch(p, SCR / 2 + side * frand(56, 118), frand(78, 108), side * frand(-8, 12), frand(-24, -10), frand(0.75f, 1.15f));
+        s.spawn_t = frand(0.30f, 0.52f);
+    }
+    if (fx == FX_SWEAT && s.spawn_t <= 0 && (p = free_part(sweat, N_SWEAT))) {
+        launch(p, SCR / 2 + 162, 126, 14, 26, 0.85f);
+        s.spawn_t = 0.85f;
+    }
+    if (fx == FX_ZZZ && s.spawn_t <= 0 && (p = free_part(zzz, N_ZZZ))) {
+        static const char *const zs[] = {"z", "Z", "Z"};
+        lv_label_set_text(p->o, zs[lv_rand(0, 2)]);
+        launch(p, SCR / 2 + 74, 174, frand(24, 38), frand(-54, -38), 1.8f);
+        s.spawn_t = 0.65f;
+    }
     animate(swear, N_SWEAR, dt);
     animate(drops, N_DROPS, dt);
-    lv_obj_set_pos(s.rain_cloud, SCR / 2 - 85 + (int32_t)(sinf(s.t * 0.7f) * 10), 26); /* the cloud drifts a little */
+    animate(hearts, N_HEARTS, dt);
+    animate(steam, N_STEAM, dt);
+    animate(sparkles, N_SPARKLES, dt);
+    animate(sweat, N_SWEAT, dt);
+    animate(zzz, N_ZZZ, dt);
+    lv_obj_set_pos(s.rain_cloud, SCR / 2 - 85 + (int32_t)(sinf(s.t * 0.7f) * 10), 18); /* the cloud drifts a little */
 }
 
 static void step(float dt, const mood_def_t *m, bool dizzy)
@@ -541,13 +723,21 @@ static void step(float dt, const mood_def_t *m, bool dizzy)
     for (int i = 0; i < 2; i++) {
         shape_t to = mood_shape(m);
         if (i) to.lid += m->lid_asym;
+        if (s.eye_shape == FACE_SHAPE_CAT) {
+            to.roll += 0.18f;
+            to.pw *= 0.58f;
+            to.ph *= 1.25f;
+        } else if (s.eye_shape == FACE_SHAPE_ARCS && m->closed < 1 && to.h > 40) {
+            to.smile = fmaxf(to.smile, 0.78f);
+        }
         const float *tf = (const float *)&to;
         for (int j = 0; j < SHAPE_N; j++) spring(&s.shape[i][j], tf[j], 220 * (1 - 0.6f * slow), 0.5f, dt);
     }
     spring(&s.open, 1 - m->closed, 30, 1.0f, dt);
     spring(&s.squash, 0, 300, 0.25f, dt);
     spring(&s.dizzy, dizzy, 20, 1.0f, dt);
-    uint32_t tint = m->tint ? m->tint : 0xFFFFFF;
+    bool aod_tint = s.aod || moods[s.shown].closed >= 1.0f;
+    uint32_t tint = aod_tint ? 0x5A6475 : (s.eye_color != 0xFFFFFF ? s.eye_color : (m->tint ? m->tint : 0xFFFFFF));
     for (int c = 0; c < 3; c++) spring(&s.tint[c], ((tint >> (16 - 8 * c)) & 255) / 255.0f, 20, 1.0f, dt);
     spring(&s.blush, m->blush, 20, 1.0f, dt);
     spring(&s.tremble, m->tremble, 20, 1.0f, dt);
@@ -556,13 +746,17 @@ static void step(float dt, const mood_def_t *m, bool dizzy)
 
     /* the eyes jump to the target, the head follows slowly and the eyes counter-rotate */
     float lean = s.eco ? 0 : 1; /* saving energy the eyes hold still instead of rolling with every tilt */
-    float tx = s.tgx + m->gx + s.imu.tilt_x * 1.1f * lean, ty = s.tgy + m->gy + s.imu.tilt_y * 0.9f * lean; /* eyes roll downhill */
+    float cg = fmaxf(0.0f, fminf(1.0f, s.closed_gaze.x));
+    float drift_x = 0.0f;
+    float drift_y = 0.0f;
+    float tx = (s.tgx + m->gx) * cg + s.imu.tilt_x * 1.1f * lean * cg + drift_x; /* eyes roll downhill */
+    float ty = (s.tgy + m->gy) * cg + s.imu.tilt_y * 0.9f * lean * cg + drift_y;
     tx = fmaxf(-1.2f, fminf(1.2f, tx));
     ty = fmaxf(-1.0f, fminf(1.0f, ty));
-    float eye_k = 900 * (1 - 0.85f * slow), head_k = 45 * (1 - 0.7f * slow);
+    float eye_k = (s.eye_k > 0 ? s.eye_k : 320.0f) * (1 - 0.85f * slow), head_k = 45 * (1 - 0.7f * slow);
     float sway = s.t * 1.4f; /* nausea circles, respectful nods */
-    spring(&s.look_x, tx * 0.9f + s.micro_x, eye_k, 0.65f, dt); /* micro-saccades move the pupils only */
-    spring(&s.look_y, ty * 0.6f + s.micro_y, eye_k, 0.65f, dt);
+    spring(&s.look_x, tx * 0.9f + s.micro_x * cg, eye_k, 0.65f, dt); /* micro-saccades move the pupils only */
+    spring(&s.look_y, ty * 0.6f + s.micro_y * cg, eye_k, 0.65f, dt);
     spring(&s.head_yaw, tx * 0.7f + m->sway_x * sinf(sway), head_k, 0.7f, dt);
     spring(&s.head_pitch, ty * 0.3f + m->sway_y * cosf(sway), head_k, 0.7f, dt);
     spring(&s.head_roll, m->head_roll + s.idle_roll, 30, 0.6f, dt);
@@ -570,6 +764,12 @@ static void step(float dt, const mood_def_t *m, bool dizzy)
 
 static void power(float dt)
 {
+    if (s.aod) {
+        s.dark = false;
+        pw.dozed = pw.dim = false;
+        pw.idle = 0;
+        return;
+    }
     if (lv_display_get_inactive_time(NULL) < 300) { /* a finger on the glass */
         if (pw.dozed) light_up();
         pw.idle = 0;
@@ -587,6 +787,12 @@ static void power(float dt)
 static void update(float dt)
 {
     power(dt);
+    /* automatic 1-3 minute naps and scheduled waking */
+    if (s.aod && !s.manual_sleep && !s.imu.face_down && s.nap_left > 0) {
+        if ((s.nap_left -= dt) <= 0) sleep_wake("auto wake");
+    } else if (!s.aod && !s.pet.asleep && s.auto_mood && s.intro < 0 && !pw.hold && !s.touching && s.react_mood < 0) {
+        if ((s.nap_in -= dt) <= 0) sleep_enter(false, "auto nap");
+    }
     /* reactions */
     s.annoy = fmaxf(0, s.annoy - dt * 0.4f);
     s.shakes = fmaxf(0, s.shakes - dt / 20); /* three shakes within about a minute */
@@ -661,13 +867,25 @@ static void update(float dt)
 
     if (awake && (s.next_blink -= dt) <= 0) {
         blink();
-        s.next_blink = lv_rand(0, 100) < 15 ? 0.3f : frand(1.8f, 5.0f) / or1(m->blink);
+        if (lv_rand(0, 99) < 22) {
+            s.double_blink = true;
+            s.next_blink = 999.0f;
+        } else {
+            s.double_blink = false;
+            s.next_blink = frand(2.0f, 5.1f) / or1(m->blink);
+        }
     }
     float shut = 0;
     if (s.blink_t >= 0) {
         const float close = 0.07f, open = 0.14f;
         shut = fmaxf(s.blink_t < close ? s.blink_t / close : 1.0f - (s.blink_t - close) / open, 0);
-        if ((s.blink_t += dt) > close + open) s.blink_t = -1;
+        if ((s.blink_t += dt) > close + open) {
+            s.blink_t = -1;
+            if (s.double_blink) {
+                s.double_blink = false;
+                s.next_blink = 0.12f;
+            }
+        }
     }
     float wink = 0;
     if (awake && m->wink > 0 && (s.next_wink -= dt) <= 0) { s.wink_t = 0; s.next_wink = m->wink * frand(0.7f, 1.3f); }
@@ -677,9 +895,20 @@ static void update(float dt)
     }
     if (mood == PIP_LOVE && (s.beat -= dt) <= 0) { s.squash.v += 2.2f; s.beat = 0.7f; } /* heartbeat */
 
+    bool eyes_closed = !awake || mood == PIP_ASLEEP || mood == PIP_OUCH || mood == PIP_EXHAUSTED ||
+                       mood == PIP_HAPPY || mood == PIP_YES || mood == PIP_NO || mood == PIP_CONTENT ||
+                       wink > 0 || m->closed >= 1;
+    spring(&s.closed_gaze, eyes_closed ? 0.0f : 1.0f, 120.0f, 1.0f, dt);
+
     if (s.touching && !s.petting) {
         s.tgx = (s.fx - SCR / 2) / 160.0f;
         s.tgy = (s.fy - SCR / 2) / 160.0f;
+    } else if (eyes_closed) {
+        s.tgx = 0;
+        s.tgy = 0;
+        s.micro_x = 0;
+        s.micro_y = 0;
+        s.next_look = frand(0.25f, 0.7f);
     } else if (s.glance_left > 0 && awake) {
         s.glance_left -= dt;
         s.tgx = (s.glance_x - SCR / 2) / 160.0f;
@@ -690,19 +919,39 @@ static void update(float dt)
         s.tgy = sinf(s.t * 6) * 0.4f;
         s.idle_roll = sinf(s.t * 2.5f) * 0.25f;
     } else if ((s.next_look -= dt) <= 0) {
-        bool centre = lv_rand(0, 100) < 25 || !awake;
-        float nx = centre ? 0 : (lv_rand(0, 1) ? 1 : -1) * frand(0.4f, 1.1f) * amp, ny = centre ? 0 : frand(-0.6f, 0.6f) * amp;
-        if (awake && fabsf(nx - s.tgx) > 0.9f && lv_rand(0, 100) < 50) blink(); /* big gaze shifts come with a blink */
+        float nx = 0, ny = 0;
+        for (int tries = 0; tries < 6; tries++) {
+            int zone = (int)lv_rand(0, 99);
+            if (zone < 12) {
+                nx = 0;
+                ny = 0;
+            } else {
+                float ang = frand(0, 6.2831853f);
+                float dist = (zone < 62 ? frand(0.34f, 0.70f) : frand(0.85f, 1.05f)) * amp;
+                nx = cosf(ang) * dist;
+                ny = sinf(ang) * dist * 0.92f;
+            }
+            if (hypotf(nx - s.tgx, ny - s.tgy) > 0.38f) break;
+        }
+        if (hypotf(nx - s.tgx, ny - s.tgy) > 0.82f && s.blink_t < 0 && lv_rand(0, 99) < 34) {
+            blink(); /* big gaze shifts come with a blink */
+            s.double_blink = false;
+            s.next_blink = frand(2.1f, 5.1f) / or1(m->blink);
+        }
+        s.eye_k = lv_rand(0, 99) < 55 ? frand(260.0f, 380.0f) : frand(190.0f, 280.0f);
         s.tgx = nx;
         s.tgy = ny;
-        s.idle_roll = lv_rand(0, 100) < 25 ? frand(-0.12f, 0.12f) : 0; /* curious head tilt now and then */
-        s.next_look = frand(0.5f, 2.2f) / rate;
+        s.idle_roll = lv_rand(0, 99) < 25 ? frand(-0.12f, 0.12f) : 0; /* curious head tilt now and then */
+        if (s.random_look) {
+            int r = (int)lv_rand(0, 99);
+            s.next_look = (r < 28 ? frand(1.6f, 2.6f) : r < 76 ? frand(2.6f, 4.6f) : frand(4.6f, 8.0f)) / rate;
+        } else {
+            float lr = frand(0.85f, 1.40f);
+            s.next_look = (2.0f * lr) / rate;
+        }
     }
-    if (awake && rate >= 0.2f && (s.next_micro -= dt) <= 0) {
-        s.micro_x = frand(-0.08f, 0.08f);
-        s.micro_y = frand(-0.06f, 0.06f);
-        s.next_micro = frand(0.15f, 0.5f);
-    }
+    s.micro_x = 0;
+    s.micro_y = 0;
     s.tgx = fmaxf(-1.2f, fminf(1.2f, s.tgx));
     s.tgy = fmaxf(-1.0f, fminf(1.0f, s.tgy));
 
@@ -714,11 +963,18 @@ static void update(float dt)
     }
     s.t += dt;
 
-    float cx = SCR / 2, cy = SCR / 2 + sinf(s.t * (awake ? 1.6f : 0.9f)) * (awake ? 2.5f : 5.0f);
+    float emo_dx = 0, emo_dy = 0;
+    if (mood == PIP_ASLEEP) {
+        emo_dy = sinf(s.t * 1.8f) * 2.0f;
+    }
+
+    float cx = SCR / 2 + emo_dx, cy = SCR / 2 + sinf(s.t * (awake ? 1.6f : 0.9f)) * (awake ? 2.5f : 5.0f) + emo_dy;
     float swing = sinf(s.t * 13); /* yes / no: the head swings about twice a second, the pupils stay on you */
     float hy = s.head_yaw.x + s.wag.x * swing, hp = s.head_pitch.x + s.nod.x * swing, hr = s.head_roll.x;
     float open = fmaxf(s.open.x, 0) * (1 - shut), sq = s.squash.x;
-    float trem = fmaxf(s.tremble.x, 0), jx = frand(-1, 1) * trem, jy = frand(-1, 1) * trem;
+    float breath = 1.0f + sinf(s.t * 2.05f) * 0.016f;
+    float vsx = breath;
+    float vsy = breath;
     for (int i = 0; i < 2; i++) {
         float side = i ? 1.0f : -1.0f;
         shape_t cur;
@@ -730,12 +986,12 @@ static void update(float dt)
         float x0 = HEAD_R * sinf(phi), y0 = 240.0f * sinf(hp);
 
         if (i) k *= 1 + m->size_asym;
-        e->w = sh->w * k * (1 + 0.12f * (1 - open)) * (1 - 0.5f * sq);
-        e->h = sh->h * k * open * (1 + sq) * (i ? 1 - 0.95f * wink : 1);
+        e->w = sh->w * k * vsx * (1 + 0.12f * (1 - open)) * (1 - 0.5f * sq);
+        e->h = sh->h * k * vsy * open * (1 + sq) * (i ? 1 - 0.95f * wink : 1);
         e->depth = sh->w * k * 0.5f; /* flatter discs foreshorten more when turned away */
         y0 += (sh->h * k - e->h) * 0.25f; /* closing settles toward the lower half */
-        e->x = cx + x0 * cosf(hr) - y0 * sinf(hr) + jx + frand(-0.3f, 0.3f) * trem;
-        e->y = cy + x0 * sinf(hr) + y0 * cosf(hr) + jy + frand(-0.3f, 0.3f) * trem;
+        e->x = cx + x0 * cosf(hr) - y0 * sinf(hr);
+        e->y = cy + x0 * sinf(hr) + y0 * cosf(hr);
         e->yaw = hy + side * SPREAD * 0.5f;
         e->pitch = hp;
         e->roll = hr - side * sh->roll;
@@ -755,18 +1011,34 @@ static void update(float dt)
         e->spiral = sh->spiral;
         e->veins = sh->veins;
         e->wet = sh->wet;
-        e->wobble = 0.022f * fminf(e->w, e->h) * 0.5f;
-        e->wob_t = s.t + i * 7.3f;
+        e->wobble = 0.0f;
+        e->wob_t = 0.0f;
 
     }
 
+    s.face.shape = (uint8_t)s.eye_shape;
     s.face.color = lv_color_to_u16(lv_color_make((uint8_t)(fminf(fmaxf(s.tint[0].x, 0), 1) * 255),
                                                  (uint8_t)(fminf(fmaxf(s.tint[1].x, 0), 1) * 255),
                                                  (uint8_t)(fminf(fmaxf(s.tint[2].x, 0), 1) * 255)));
     s.face.blush = fmaxf(s.blush.x, 0);
     /* the screen is dark: no rain, no bobbing "?" - they would keep LVGL drawing for nobody */
-    effects(s.dark ? FX_NONE : m->fx, dt);
-    const char *text = s.dark ? NULL : m->text;
+    int fx = (mood == PIP_LOVE || (s.react_mood >= 0 && s.react_name && (!strcmp(s.react_name, "pet") || !strcmp(s.react_name, "love"))))
+             ? FX_HEARTS : m->fx;
+    effects(s.dark ? FX_NONE : fx, dt);
+    bool aod_vis = s.aod || mood == PIP_ASLEEP;
+    if (s.aod_clock) {
+        lv_obj_set_flag(s.aod_clock, LV_OBJ_FLAG_HIDDEN, !aod_vis || s.dark);
+        if (aod_vis && !s.dark) {
+            int64_t loc = s.pet.last + (int64_t)s.tz * 60;
+            int tod = (int)((loc % 86400 + 86400) % 86400);
+            int cur_min = tod / 60;
+            if (cur_min != s.last_aod_min) {
+                s.last_aod_min = cur_min;
+                lv_label_set_text_fmt(s.aod_clock, "%02d:%02d", tod / 3600, (tod % 3600) / 60);
+            }
+        }
+    }
+    const char *text = (s.dark || aod_vis) ? NULL : m->text;
 
     /* text above the eyes: swearing shakes, a question mark bobs */
     if (text != s.text_shown) {
@@ -775,8 +1047,8 @@ static void update(float dt)
         lv_obj_set_style_text_color(s.text, lv_color_hex(m->text_color), 0);
     }
     if (text) {
-        float bob = mood == PIP_SWEARING ? 0 : sinf(s.t * 3) * 6;
-        lv_obj_align(s.text, LV_ALIGN_TOP_MID, (int)(jx * 2), 48 + (int)(bob + jy * 2));
+        float bob = mood == PIP_SWEARING ? 0 : sinf(s.t * 3) * 5;
+        lv_obj_align(s.text, LV_ALIGN_TOP_MID, 0, 32 + (int)bob);
     }
 
     /* keep the eyes inside the round screen: they move as a pair, so the one that hits the rim stops both */
@@ -1004,7 +1276,25 @@ static void touch_cb(lv_event_t *e)
         s.fy = p.y;
         s.path += d;
         if (d > 1.5f) s.pet_recent = 0.3f;
-        if (lv_tick_elaps(s.press_tick) > 450 && s.path > 80) s.petting = true; /* quicker is a swipe */
+        if (!pip_is_asleep() && lv_tick_elaps(s.press_tick) > 450 && s.path > 80) { s.petting = true; s.tap_count = 0; } /* quicker is a swipe */
+    }
+    if (pip_is_asleep()) {
+        if (code == LV_EVENT_PRESSED) {
+            s.sx = s.fx, s.sy = s.fy;
+            s.press_tick = lv_tick_get();
+            s.touching = false;
+            s.petting = false;
+            s.path = 0;
+        } else if (code == LV_EVENT_RELEASED) {
+            uint32_t ms = lv_tick_elaps(s.press_tick);
+            if (ms < TAP_MS && s.path < 28) {
+                if (s.t - s.last_wake_tap > 2.2f) s.wake_taps = 0;
+                s.wake_taps++;
+                s.last_wake_tap = s.t;
+                if (s.wake_taps >= 3) sleep_wake("3 taps");
+            }
+        }
+        return;
     }
     if (code == LV_EVENT_PRESSED) {
         pip_seen();
@@ -1052,7 +1342,7 @@ void pip_create(lv_obj_t *parent)
     dev_create(parent); /* over the canvas */
 
     s.face.color = 0xFFFF;
-    s.face.pupil_color = 0x18C3; /* #1C1C1C: a touch above black so a pupil at the rim still reads on AMOLED */
+    s.face.pupil_color = 0x0821; /* deep black vertical-oval pupil, tiny step above pure 0 for crisp AMOLED edges */
     s.face.heart_color = 0xFA2F; /* #FF4479 */
     s.face.shading = 0; /* flat whites: the soft shadow crescent cost a third of the ESP32 frame */
     s.face.blush_color = 0xFBD4; /* #FF7AA0 */
@@ -1060,6 +1350,7 @@ void pip_create(lv_obj_t *parent)
     for (int i = 0; i < 2; i++)
         for (int j = 0; j < SHAPE_N; j++) s.shape[i][j].x = ((const float *)&start)[j];
     for (int c = 0; c < 3; c++) s.tint[c].x = 1;
+    s.closed_gaze.x = 1;
 
     s.face.vein_color = 0xD9A7;  /* #D8343A */
     s.face.water_color = 0xAEDF; /* #A8D8FF */
@@ -1082,15 +1373,75 @@ void pip_create(lv_obj_t *parent)
         lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
     }
+    static lv_draw_buf_t *heart_buf, *sparkle_buf, *sweat_buf;
+    if (!heart_buf) {
+        heart_buf = lv_draw_buf_create(30, 30, LV_COLOR_FORMAT_ARGB8888, 0);
+        LV_ASSERT_MALLOC(heart_buf);
+        draw_heart_sprite((uint32_t *)heart_buf->data, 30, 30);
+    }
+    for (int i = 0; i < N_HEARTS; i++) {
+        lv_obj_t *im = hearts[i].o = lv_image_create(parent);
+        lv_image_set_src(im, heart_buf);
+        lv_obj_add_flag(im, LV_OBJ_FLAG_HIDDEN);
+    }
+    for (int i = 0; i < N_STEAM; i++) {
+        lv_obj_t *p = steam[i].o = lv_obj_create(parent);
+        lv_obj_remove_style_all(p);
+        lv_obj_set_size(p, 24, 24);
+        lv_obj_set_style_radius(p, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_opa(p, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(p, lv_color_hex(0xFFE0DA), 0);
+        lv_obj_add_flag(p, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (!sparkle_buf) {
+        sparkle_buf = lv_draw_buf_create(30, 30, LV_COLOR_FORMAT_ARGB8888, 0);
+        LV_ASSERT_MALLOC(sparkle_buf);
+        draw_sparkle_sprite((uint32_t *)sparkle_buf->data, 30, 30);
+    }
+    for (int i = 0; i < N_SPARKLES; i++) {
+        lv_obj_t *im = sparkles[i].o = lv_image_create(parent);
+        lv_image_set_src(im, sparkle_buf);
+        lv_obj_add_flag(im, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (!sweat_buf) {
+        sweat_buf = lv_draw_buf_create(24, 32, LV_COLOR_FORMAT_ARGB8888, 0);
+        LV_ASSERT_MALLOC(sweat_buf);
+        draw_sweat_sprite((uint32_t *)sweat_buf->data, 24, 32);
+    }
+    for (int i = 0; i < N_SWEAT; i++) {
+        lv_obj_t *im = sweat[i].o = lv_image_create(parent);
+        lv_image_set_src(im, sweat_buf);
+        lv_obj_add_flag(im, LV_OBJ_FLAG_HIDDEN);
+    }
+    for (int i = 0; i < N_ZZZ; i++) {
+        lv_obj_t *l = zzz[i].o = lv_label_create(parent);
+        lv_obj_set_style_text_font(l, th->body, 0);
+        lv_obj_set_style_text_color(l, lv_color_hex(0xD8E4FF), 0);
+        lv_obj_set_size(l, 28, 32);
+        lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    }
 
     s.text = lv_label_create(parent);
     lv_obj_set_style_text_font(s.text, &lv_font_montserrat_48, 0);
     lv_label_set_text(s.text, "");
+
+    s.aod_clock = lv_label_create(parent);
+    lv_obj_set_style_text_font(s.aod_clock, th->digits ? th->digits : (th->title ? th->title : th->body), 0);
+    lv_obj_set_style_text_color(s.aod_clock, lv_color_hex(0x6E7C94), 0);
+    lv_label_set_text(s.aod_clock, "00:00");
+    lv_obj_align(s.aod_clock, LV_ALIGN_TOP_MID, 0, 52);
+    lv_obj_add_flag(s.aod_clock, LV_OBJ_FLAG_HIDDEN);
+
     s.open.x = 1;
     s.react_mood = -1;
     s.auto_mood = true;
     s.blink_t = -1;
     s.next_blink = 2;
+    s.nap_in = frand(480.0f, 900.0f);
+    s.nap_left = -1.0f;
+    s.last_aod_min = -1;
+    s.tap_threshold = 4 + (int)lv_rand(0, 2);
     s.last_tick = lv_tick_get();
     lv_timer_create(tick_cb, face_start ? 4 : 16, NULL); /* in the background mode a finished frame is picked up quickly */
 }

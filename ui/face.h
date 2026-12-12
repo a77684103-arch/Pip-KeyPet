@@ -23,6 +23,16 @@ typedef struct {
     float wet;               /* tears welling up on the lower lid, 0..1 */
 } eye_t;
 
+enum {
+    FACE_SHAPE_DEFAULT = 0,
+    FACE_SHAPE_CAT,
+    FACE_SHAPE_HEARTS,
+    FACE_SHAPE_STARS,
+    FACE_SHAPE_ARCS,
+    FACE_SHAPE_RETRO,
+    FACE_SHAPE_COUNT
+};
+
 typedef struct { int x1, y1, x2, y2; } face_rect_t; /* inclusive; empty when x2 < x1 */
 
 typedef struct {
@@ -32,6 +42,7 @@ typedef struct {
     float blush;                 /* pink cheeks under the eyes, 0..1 */
     uint16_t blush_color, vein_color, water_color;
     uint8_t swapped;             /* buf holds byte-swapped RGB565 (the panel's order); colours above stay plain */
+    uint8_t shape;               /* FACE_SHAPE_* */
     face_rect_t drawn[4];        /* render state: boxes painted last frame (eyes, cheeks) */
 } face_t;
 

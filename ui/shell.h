@@ -20,7 +20,7 @@ bool shell_open(const char *id);                        /* jump straight into an
 
 /* ---------- for the apps ---------- */
 typedef struct {
-    const char *id, *name;
+    const char *id, *name, *sub;
     int icon;       /* ICON_* from doodle.h */
     uint32_t color; /* icon disc */
     void (*open)(lv_obj_t *scr);

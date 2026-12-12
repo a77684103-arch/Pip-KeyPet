@@ -154,7 +154,6 @@ details p{margin:8px 0 0}
       <button data-tab="settings" class="on">Настройки</button>
       <button data-tab="sim">3D-симулятор</button>
       <button data-tab="flash">Прошить / обновить</button>
-      <button data-tab="ai">Пип AI (Gemini)</button>
       <button data-tab="dev">Для разработчиков</button>
     </nav>
 
@@ -171,30 +170,11 @@ details p{margin:8px 0 0}
       <div class="head">
         <div>
           <h2>3D-симулятор Пипа</h2>
-          <p>Крути корпус мышкой, нажимай на экран и боковые кнопки. Зажми верхнюю кнопку и задай вопрос голосом — Пип услышит и ответит вслух.</p>
+          <p>Крути корпус мышкой, нажимай на экран и боковые кнопки.</p>
         </div>
         <a href="/simulator/" target="_blank" rel="noopener"><button type="button">Открыть во весь экран</button></a>
       </div>
-      <iframe id="simFrame" title="KeyPet 3D Simulator" allow="microphone; autoplay" style="width:100%;height:76vh;min-height:620px;border:1px solid var(--line);border-radius:16px;background:#131417;"></iframe>
-    </section>
-
-    <section data-tab="ai" hidden>
-      <div class="head"><div>
-        <h2>Пип AI Агент (на базе Gemini)</h2>
-        <p>Интеллектуальный компаньон Пип. Задавайте вопросы, просите советов или общайтесь с Пипом в режиме реального времени.</p>
-      </div></div>
-      <div class="cards">
-        <div class="card wide">
-          <h3>Чат с Пипом</h3>
-          <div id="panelAiChat" style="background:#0d0d0f;border:1px solid var(--line);border-radius:12px;padding:16px;height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;margin-bottom:12px;">
-            <div style="color:var(--dim);">Привет! Я Пип. Спроси меня о чём-нибудь, и я отвечу с помощью интеллекта Gemini.</div>
-          </div>
-          <div class="row">
-            <input type="text" id="panelAiInput" placeholder="Введите сообщение для Пипа..." style="flex:1">
-            <button class="main" id="panelAiSend">Спросить</button>
-          </div>
-        </div>
-      </div>
+      <iframe id="simFrame" title="KeyPet 3D Simulator" style="width:100%;height:76vh;min-height:620px;border:1px solid var(--line);border-radius:16px;background:#131417;"></iframe>
     </section>
 
     <section data-tab="settings">
@@ -476,33 +456,147 @@ for (const [f, name, note] of FEATS) $('feats').insertAdjacentHTML('beforeend',
   `<div class="toggle"><div>${name}<small>${note}</small></div><label class="switch"><input type="checkbox" id="f${f}" aria-label="${name}"><span></span></label></div>`);
 const clean = s => s.replace(/[|\n\r]/g, ' ').trim();
 const preview = () => {
-  for (const id of ['first', 'last', 'org']) $('pv' + id[0].toUpperCase() + id.slice(1)).textContent = $(id).value || $(id).placeholder;
+  for (const id of ['first', 'last', 'org']) {
+    const val = $(id).value;
+    $('pv' + id[0].toUpperCase() + id.slice(1)).textContent = id === 'org' ? val : (val || $(id).placeholder);
+  }
 };
-['first', 'last', 'org'].forEach(id => $(id).oninput = preview);
-$('bright').oninput = e => $('brightOut').textContent = e.target.value + '%';
+const FEAT_DEFAULTS = { 0: true, 1: true, 2: true, 3: true, 4: true, 6: true };
+function readLocalSettings() {
+  const num = (k, def) => {
+    const v = localStorage.getItem(k);
+    return v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : def;
+  };
+  let links = [['', '', ''], ['', '', ''], ['', '', ''], ['', '', '']];
+  try {
+    const raw = JSON.parse(localStorage.getItem('keypet.qrLinks') || 'null');
+    if (Array.isArray(raw)) {
+      links = [0, 1, 2, 3].map(i => {
+        const row = Array.isArray(raw[i]) ? raw[i] : [];
+        return [String(row[0] || ''), String(row[1] || ''), String(row[2] || '')];
+      });
+    }
+  } catch {}
+  let feats = { ...FEAT_DEFAULTS };
+  try {
+    const rawF = JSON.parse(localStorage.getItem('keypet.feats') || 'null');
+    if (rawF && typeof rawF === 'object') {
+      for (const [f] of FEATS) if (f in rawF) feats[f] = !!rawF[f];
+    }
+  } catch {}
+  return {
+    theme: [1, 3].includes(num('keypet.theme', 1)) ? num('keypet.theme', 1) : 1,
+    power: [15, 30, 60, 120, 300, 0].includes(num('keypet.power', 30)) ? num('keypet.power', 30) : 30,
+    bright: Math.max(10, Math.min(100, num('keypet.bright', 80))),
+    eco: localStorage.getItem('keypet.eco') === '1',
+    privacy: [0, 1, 2].includes(num('keypet.privacy', 1)) ? num('keypet.privacy', 1) : 1,
+    links,
+    feats
+  };
+}
+function postToSim(msg) {
+  const simWin = $('simFrame')?.contentWindow;
+  if (simWin) simWin.postMessage(msg, '*');
+}
+function collectLinksFromUi() {
+  return [0, 1, 2, 3].map(i => [clean($('ls' + i).value), clean($('lh' + i).value), clean($('lu' + i).value)]);
+}
+function collectFeatsFromUi() {
+  const out = {};
+  for (const [f] of FEATS) out[f] = !!$('f' + f).checked;
+  return out;
+}
+function syncAllOsSettingsToSim(saveLocal = true) {
+  const theme = +$('theme').value === 3 ? 3 : 1;
+  const power = Number($('power').value);
+  const bright = Math.max(10, Math.min(100, Number($('bright').value) || 80));
+  const eco = !!$('eco').checked;
+  const privacy = Number($('privacy').value);
+  const links = collectLinksFromUi();
+  const feats = collectFeatsFromUi();
+  if (saveLocal) {
+    localStorage.setItem('keypet.theme', String(theme));
+    localStorage.setItem('keypet.power', String(power));
+    localStorage.setItem('keypet.bright', String(bright));
+    localStorage.setItem('keypet.eco', eco ? '1' : '0');
+    localStorage.setItem('keypet.privacy', String(privacy));
+    localStorage.setItem('keypet.qrLinks', JSON.stringify(links));
+    localStorage.setItem('keypet.feats', JSON.stringify(feats));
+  }
+  postToSim({ type: 'pip-os-settings', theme, power, bright, eco, privacy, links, feats });
+}
+function applyLocalSettingsToUi() {
+  const s = readLocalSettings();
+  $('theme').value = String(s.theme);
+  $('power').value = String(s.power);
+  $('bright').value = String(s.bright);
+  $('brightOut').textContent = s.bright + '%';
+  $('eco').checked = !!s.eco;
+  $('privacy').value = String(s.privacy);
+  s.links.forEach((l, i) => { $('ls' + i).value = l[0]; $('lh' + i).value = l[1]; $('lu' + i).value = l[2]; });
+  for (const [f] of FEATS) $('f' + f).checked = !!s.feats[f];
+}
+function readBadgeLocal() {
+  const f = localStorage.getItem('keypet.badgeFirst');
+  const l = localStorage.getItem('keypet.badgeLast');
+  const o = localStorage.getItem('keypet.badgeOrg');
+  $('first').value = f !== null ? f : '';
+  $('last').value = l !== null ? l : '';
+  $('org').value = o !== null ? o : 'KeyPet';
+  preview();
+}
+function syncBadgeToSim(saveLocal = true) {
+  const first = clean($('first').value) || $('first').placeholder;
+  const last = clean($('last').value) || $('last').placeholder;
+  const org = clean($('org').value);
+  if (saveLocal) {
+    localStorage.setItem('keypet.badgeFirst', clean($('first').value));
+    localStorage.setItem('keypet.badgeLast', clean($('last').value));
+    localStorage.setItem('keypet.badgeOrg', org);
+  }
+  postToSim({ type: 'pip-badge', first, last, org });
+}
+['first', 'last', 'org'].forEach(id => $(id).oninput = () => { preview(); syncBadgeToSim(true); });
+[0, 1, 2, 3].forEach(i => {
+  ['ls', 'lh', 'lu'].forEach(p => {
+    $(p + i).oninput = () => syncAllOsSettingsToSim(true);
+  });
+});
+readBadgeLocal();
+applyLocalSettingsToUi();
+$('bright').oninput = e => {
+  $('brightOut').textContent = e.target.value + '%';
+  syncAllOsSettingsToSim(true);
+};
 function fill() {
-  $('first').value = cfg.first; $('last').value = cfg.last; $('org').value = cfg.org; preview();
+  $('first').value = cfg.first; $('last').value = cfg.last; $('org').value = cfg.org; preview(); syncBadgeToSim(true);
   cfg.links.forEach((l, i) => { $('ls' + i).value = l[0]; $('lh' + i).value = l[1]; $('lu' + i).value = l[2]; });
   $('power').value = [15, 30, 60, 120, 300, 0].includes(cfg.power) ? cfg.power : 30;
   $('bright').value = cfg.bright; $('brightOut').textContent = cfg.bright + '%';
   $('eco').checked = !!cfg.eco;
   $('theme').value = cfg.theme; $('privacy').value = cfg.privacy;
   for (const [f] of FEATS) $('f' + f).checked = !!cfg.feat[f];
+  syncAllOsSettingsToSim(true);
   $('ver').textContent = cfg.ver || '—';
-  $('needlink').textContent = 'Изменения сохраняются в самом брелоке сразу.';
+  $('needlink').textContent = 'Изменения сохраняются в самом брелоке и сразу применяются в симуляторе ОС.';
 }
 const flashSaved = id => { $(id).classList.add('show'); setTimeout(() => $(id).classList.remove('show'), 1500); };
-$('saveName').onclick = () => { send(`name ${clean($('first').value)}|${clean($('last').value)}|${clean($('org').value)}`); flashSaved('savedName'); };
+$('saveName').onclick = () => {
+  syncBadgeToSim(true);
+  send(`name ${clean($('first').value)}|${clean($('last').value)}|${clean($('org').value)}`);
+  flashSaved('savedName');
+};
 $('saveLinks').onclick = async () => {
+  syncAllOsSettingsToSim(true);
   for (let i = 0; i < 4; i++) await send(`link ${i} ${clean($('ls' + i).value)}|${clean($('lh' + i).value)}|${clean($('lu' + i).value)}`);
   flashSaved('savedLinks');
 };
-$('power').onchange = e => send('power ' + e.target.value);
-$('bright').onchange = e => send('bright ' + e.target.value);
-$('eco').onchange = e => send('eco ' + (e.target.checked ? 1 : 0));
-$('theme').onchange = e => send('theme ' + e.target.value);
-$('privacy').onchange = e => send('privacy ' + e.target.value);
-$('feats').onchange = e => send(`feat ${e.target.id.slice(1)} ${e.target.checked ? 1 : 0}`);
+$('power').onchange = e => { syncAllOsSettingsToSim(true); send('power ' + e.target.value); };
+$('bright').onchange = e => { syncAllOsSettingsToSim(true); send('bright ' + e.target.value); };
+$('eco').onchange = e => { syncAllOsSettingsToSim(true); send('eco ' + (e.target.checked ? 1 : 0)); };
+$('theme').onchange = e => { syncAllOsSettingsToSim(true); send('theme ' + e.target.value); };
+$('privacy').onchange = e => { syncAllOsSettingsToSim(true); send('privacy ' + e.target.value); };
+$('feats').onchange = e => { syncAllOsSettingsToSim(true); send(`feat ${e.target.id.slice(1)} ${e.target.checked ? 1 : 0}`); };
 
 /* ---------- Eye customization (synced with 3D simulator) ---------- */
 const EYE_PRESETS = ['#ffffff', '#6ee7d2', '#ff5a1f', '#ff5f87', '#ffd60a', '#34c759', '#bf5af2'];
@@ -568,7 +662,7 @@ function drawEyePreview() {
   drawOne(W / 2 + 27, true);
 }
 
-function applyEyeStyle(shape, color) {
+function applyEyeStyle(shape, color, broadcast = true) {
   curEyeShape = shape;
   curEyeColor = color;
   localStorage.setItem('keypet.eyeShape', shape);
@@ -580,8 +674,7 @@ function applyEyeStyle(shape, color) {
     b.style.outlineOffset = '2px';
   });
   drawEyePreview();
-  const simWin = $('simFrame')?.contentWindow;
-  if (simWin) simWin.postMessage({ type: 'pip-eyes', shape, color }, '*');
+  if (broadcast) postToSim({ type: 'pip-eyes', shape, color });
 }
 
 EYE_PRESETS.forEach(hex => {
@@ -595,63 +688,127 @@ EYE_PRESETS.forEach(hex => {
 });
 $('eyeShapeSelect').onchange = e => applyEyeStyle(e.target.value, curEyeColor);
 $('eyeColorInput').oninput = e => applyEyeStyle(curEyeShape, e.target.value);
-function applyMoodInterval(sec) {
+function applyMoodInterval(sec, broadcast = true) {
   curMoodIntervalSec = Math.max(1, Math.min(30, Number(sec) || 5));
   localStorage.setItem('keypet.moodIntervalSec', String(curMoodIntervalSec));
   $('moodIntervalInput').value = String(curMoodIntervalSec);
   $('moodIntervalInput').disabled = curMoodRandom;
   $('moodIntervalOut').textContent = curMoodRandom ? 'рандом' : (curMoodIntervalSec + ' с');
   $('moodRandomBtn').classList.toggle('on', curMoodRandom);
-  const simWin = $('simFrame')?.contentWindow;
-  if (simWin) simWin.postMessage({ type: 'pip-mood-interval', seconds: curMoodIntervalSec }, '*');
+  if (broadcast) postToSim({ type: 'pip-mood-interval', seconds: curMoodIntervalSec });
 }
-function applyLookInterval(sec) {
+function applyLookInterval(sec, broadcast = true) {
   curLookIntervalSec = Math.max(1, Math.min(30, Number(sec) || 2));
   localStorage.setItem('keypet.lookIntervalSec', String(curLookIntervalSec));
   $('lookIntervalInput').value = String(curLookIntervalSec);
   $('lookIntervalInput').disabled = curLookRandom;
   $('lookIntervalOut').textContent = curLookRandom ? 'рандом' : (curLookIntervalSec + ' с');
   $('lookRandomBtn').classList.toggle('on', curLookRandom);
-  const simWin = $('simFrame')?.contentWindow;
-  if (simWin) simWin.postMessage({ type: 'pip-look-interval', seconds: curLookIntervalSec }, '*');
+  if (broadcast) postToSim({ type: 'pip-look-interval', seconds: curLookIntervalSec });
 }
-function applyMoodRandom(on) {
+function applyMoodRandom(on, broadcast = true) {
   curMoodRandom = !!on;
   localStorage.setItem('keypet.moodRandom', curMoodRandom ? '1' : '0');
-  applyMoodInterval(curMoodIntervalSec);
-  const simWin = $('simFrame')?.contentWindow;
-  if (simWin) simWin.postMessage({ type: 'pip-mood-random', random: curMoodRandom }, '*');
+  applyMoodInterval(curMoodIntervalSec, false);
+  if (broadcast) postToSim({ type: 'pip-mood-random', random: curMoodRandom });
 }
-function applyLookRandom(on) {
+function applyLookRandom(on, broadcast = true) {
   curLookRandom = !!on;
   localStorage.setItem('keypet.lookRandom', curLookRandom ? '1' : '0');
-  applyLookInterval(curLookIntervalSec);
-  const simWin = $('simFrame')?.contentWindow;
-  if (simWin) simWin.postMessage({ type: 'pip-look-random', random: curLookRandom }, '*');
+  applyLookInterval(curLookIntervalSec, false);
+  if (broadcast) postToSim({ type: 'pip-look-random', random: curLookRandom });
 }
 $('moodIntervalInput').oninput = e => applyMoodInterval(e.target.value);
 $('lookIntervalInput').oninput = e => applyLookInterval(e.target.value);
 $('moodRandomBtn').onclick = () => applyMoodRandom(!curMoodRandom);
 $('lookRandomBtn').onclick = () => applyLookRandom(!curLookRandom);
+function handleIncomingOsSettings(d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.theme === 1 || d.theme === 3) {
+    $('theme').value = String(d.theme);
+    localStorage.setItem('keypet.theme', String(d.theme));
+    send('theme ' + d.theme);
+  }
+  if (typeof d.bright === 'number') {
+    const b = Math.max(10, Math.min(100, Math.round(d.bright)));
+    $('bright').value = String(b);
+    $('brightOut').textContent = b + '%';
+    localStorage.setItem('keypet.bright', String(b));
+    send('bright ' + b);
+  }
+  if (typeof d.eco === 'boolean') {
+    $('eco').checked = d.eco;
+    localStorage.setItem('keypet.eco', d.eco ? '1' : '0');
+    send('eco ' + (d.eco ? 1 : 0));
+  }
+  if (typeof d.power === 'number') {
+    $('power').value = String(d.power);
+    localStorage.setItem('keypet.power', String(d.power));
+    send('power ' + d.power);
+  }
+  if (typeof d.privacy === 'number') {
+    $('privacy').value = String(d.privacy);
+    localStorage.setItem('keypet.privacy', String(d.privacy));
+    send('privacy ' + d.privacy);
+  }
+  if (d.feats && typeof d.feats === 'object') {
+    for (const [f] of FEATS) {
+      if (f in d.feats) {
+        $('f' + f).checked = !!d.feats[f];
+        send(`feat ${f} ${d.feats[f] ? 1 : 0}`);
+      }
+    }
+    localStorage.setItem('keypet.feats', JSON.stringify(collectFeatsFromUi()));
+  }
+}
+addEventListener('message', e => {
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'pip-sim-sync') {
+    if (d.eyeShape || d.eyeColor) applyEyeStyle(d.eyeShape || curEyeShape, d.eyeColor || curEyeColor, false);
+    if (d.moodIntervalSec != null) applyMoodInterval(d.moodIntervalSec, false);
+    if (d.lookIntervalSec != null) applyLookInterval(d.lookIntervalSec, false);
+    if (d.moodRandom != null) applyMoodRandom(d.moodRandom, false);
+    if (d.lookRandom != null) applyLookRandom(d.lookRandom, false);
+    handleIncomingOsSettings(d);
+  }
+});
 addEventListener('storage', e => {
-  if (e.key === 'keypet.eyeShape' && e.newValue) applyEyeStyle(e.newValue, curEyeColor);
-  if (e.key === 'keypet.eyeColor' && e.newValue) applyEyeStyle(curEyeShape, e.newValue);
-  if (e.key === 'keypet.moodIntervalSec' && e.newValue) applyMoodInterval(e.newValue);
-  if (e.key === 'keypet.lookIntervalSec' && e.newValue) applyLookInterval(e.newValue);
-  if (e.key === 'keypet.moodRandom') applyMoodRandom(e.newValue === '1');
-  if (e.key === 'keypet.lookRandom') applyLookRandom(e.newValue === '1');
+  if (e.key === 'keypet.eyeShape' && e.newValue) applyEyeStyle(e.newValue, curEyeColor, false);
+  if (e.key === 'keypet.eyeColor' && e.newValue) applyEyeStyle(curEyeShape, e.newValue, false);
+  if (e.key === 'keypet.moodIntervalSec' && e.newValue) applyMoodInterval(e.newValue, false);
+  if (e.key === 'keypet.lookIntervalSec' && e.newValue) applyLookInterval(e.newValue, false);
+  if (e.key === 'keypet.moodRandom') applyMoodRandom(e.newValue === '1', false);
+  if (e.key === 'keypet.lookRandom') applyLookRandom(e.newValue === '1', false);
+  if (e.key === 'keypet.badgeFirst' || e.key === 'keypet.badgeLast' || e.key === 'keypet.badgeOrg') readBadgeLocal();
+  if (['keypet.theme', 'keypet.power', 'keypet.bright', 'keypet.eco', 'keypet.privacy', 'keypet.qrLinks', 'keypet.feats'].includes(e.key)) {
+    applyLocalSettingsToUi();
+  }
 });
 applyEyeStyle(curEyeShape, curEyeColor);
 applyMoodInterval(curMoodIntervalSec);
 applyLookInterval(curLookIntervalSec);
 
 /* ---------- tabs ---------- */
+$('simFrame').addEventListener('load', () => {
+  applyEyeStyle(curEyeShape, curEyeColor);
+  applyMoodInterval(curMoodIntervalSec);
+  applyLookInterval(curLookIntervalSec);
+  syncBadgeToSim(false);
+  syncAllOsSettingsToSim(false);
+});
 $('tabs').onclick = e => {
   const t = e.target.dataset.tab;
   if (!t) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('section[data-tab]').forEach(s => s.hidden = s.dataset.tab !== t);
-  if (t === 'sim' && !$('simFrame').src) $('simFrame').src = '/simulator/';
+  if (t === 'sim') {
+    if (!$('simFrame').src) $('simFrame').src = '/simulator/';
+    else {
+      syncBadgeToSim(false);
+      syncAllOsSettingsToSim(false);
+    }
+  }
 };
 $('openDebug').onclick = async () => { await closePort(); state('Отладка открыта в новой вкладке', false); window.open('debug.html', '_blank'); };
 $('devOn').onclick = () => send('dev 1');
@@ -706,42 +863,6 @@ $('flash').onclick = async () => {
   }
   $('flash').disabled = false;
 };
-
-const sendPanelAi = async () => {
-  const input = $('panelAiInput');
-  const chat = $('panelAiChat');
-  const q = input.value.trim();
-  if (!q) return;
-  input.value = '';
-
-  const u = document.createElement('div');
-  u.style.cssText = 'align-self:flex-end;background:var(--raised);padding:10px 14px;border-radius:10px;max-width:80%;';
-  u.textContent = q;
-  chat.appendChild(u);
-  chat.scrollTop = chat.scrollHeight;
-
-  const p = document.createElement('div');
-  p.style.cssText = 'align-self:flex-start;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:10px;max-width:80%;color:var(--acc);';
-  p.textContent = 'Пип думает...';
-  chat.appendChild(p);
-  chat.scrollTop = chat.scrollHeight;
-
-  try {
-    const res = await fetch('/api/ai-agent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: q, mood: $('mood').textContent || 'спокойный' })
-    });
-    const data = await res.json();
-    p.textContent = data.text || data.error || 'Ошибка';
-  } catch {
-    p.textContent = 'Нет связи с ИИ-агентом.';
-  }
-  chat.scrollTop = chat.scrollHeight;
-};
-
-$('panelAiSend').onclick = sendPanelAi;
-$('panelAiInput').onkeydown = e => { if (e.key === 'Enter') sendPanelAi(); };
 </script>
 </body>
 </html>

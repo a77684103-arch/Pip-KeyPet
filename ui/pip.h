@@ -53,6 +53,7 @@ void pip_imu(float ax, float ay, float az, float dt); /* accelerometer in g, dev
 void pip_button(int id);                          /* short press of a side button */
 void pip_meet(void);                              /* hand him to someone: he decides if he likes them */
 bool pip_display_on(void);                        /* false: lying face down, the screen may go dark (nothing is drawn) */
+bool pip_is_asleep(void);                         /* true while Pip is asleep / in AOD mode */
 void pip_seen(void);                              /* someone touched him or pressed a button: after hours alone he greets or sulks */
 enum { PIP_GAME_WON, PIP_GAME_LOST, PIP_GAME_RECORD };
 void pip_game(int result);                        /* PIP_GAME_*, his side: he beat you, you beat him, a new best with him */
@@ -67,5 +68,11 @@ void pip_on_swipe(void (*cb)(int dir));                  /* a quick horizontal f
 int pip_find_mood(const char *name); /* -1 if unknown */
 /* the slowest frame of the last secs seconds (ms, 0: none drawn), and what he showed then (mood, reaction or "") */
 float pip_frame_worst(int secs, const char **mood, const char **reaction);
+void pip_set_eye_shape(int shape);                /* FACE_SHAPE_* */
+int pip_eye_shape(void);
+void pip_set_eye_color(uint32_t rgb);             /* 0xFFFFFF = automatic per mood, else 24-bit RGB override */
+uint32_t pip_eye_color(void);
+void pip_random_look(bool on);                    /* true = free spontaneous gaze intervals */
+bool pip_random_look_on(void);
 /* Debug keys: '1'..'9','0','-','=' moods, ' ' next mood, 'b' blink, 'm' meet */
 void pip_key(char k);

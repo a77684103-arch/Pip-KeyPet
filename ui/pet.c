@@ -3,14 +3,14 @@
 #include <math.h>
 #include <string.h>
 
-/* Per hour. Awake: hungry in ~15 h, tired by midnight, bored or lonely in ~12 h without play or cuddles. */
-#define FOOD_AWAKE 0.06f
-#define FOOD_ASLEEP 0.03f
-#define ENERGY_AWAKE 0.06f
+/* Per hour: food -1%/3min (0.20/h), energy -5%/10min (0.30/h), fun -10%/15min (0.40/h), love -5%/10min (0.30/h). */
+#define FOOD_AWAKE 0.20f
+#define FOOD_ASLEEP 0.05f
+#define ENERGY_AWAKE 0.30f
 #define ENERGY_ASLEEP 0.18f
-#define FUN_AWAKE 0.08f
-#define LOVE_AWAKE 0.07f
-#define LOVE_ASLEEP 0.02f
+#define FUN_AWAKE 0.40f
+#define LOVE_AWAKE 0.30f
+#define LOVE_ASLEEP 0.05f
 #define WALK_AWAKE 0.06f
 #define WALK_ASLEEP 0.02f
 #define WALK_PER_STEP 0.0005f /* 1000 steps = half a walk */
@@ -30,10 +30,10 @@ static uint32_t next(uint32_t *s) /* xorshift32: deterministic, and saved with t
 static float rnd(uint32_t *s, float a, float b) { return a + (b - a) * (next(s) % 10000) / 10000.0f; }
 
 pet_tune_t pet_tune = {
-    .urges = {{0, .10f, PIP_ANGRY, PIP_FURIOUS},      {0, .22f, PIP_ANNOYED, PIP_BELLIGERENT}, /* hangry */
-              {1, .12f, PIP_EXHAUSTED, PIP_DULL},     {1, .25f, PIP_TIRED, PIP_SLEEPY},
-              {3, .10f, PIP_LONELY, PIP_DESPONDENT},  {3, .22f, PIP_HURT, PIP_SAD},
-              {2, .12f, PIP_BORED, PIP_CYNICAL},      {4, .10f, PIP_GLOOMY, PIP_NERVOUS}}, /* cooped up, restless */
+    .urges = {{0, .10f, PIP_ANGRY, PIP_SKEPTICAL},    {0, .25f, PIP_ANGRY, PIP_SKEPTICAL},   /* food < 25%: angry-skeptical */
+              {1, .05f, PIP_SLEEPY, PIP_EXHAUSTED},   {1, .10f, PIP_SLEEPY, PIP_TIRED},      /* energy < 10%: sleepy */
+              {3, .05f, PIP_HURT, PIP_LONELY},        {3, .15f, PIP_LONELY, PIP_HURT},       /* love < 15%: begging for pets */
+              {2, .20f, PIP_SAD, PIP_DESPONDENT},     {4, .10f, PIP_GLOOMY, PIP_NERVOUS}},   /* fun < 20%: sad */
     .great = 0.55f, .good = 0.25f, .meh = -0.1f, .hyst = 0.05f, .evening_h = 20,
     .stale = 30, .drift = 0.08f,
     .rare_chance = 1 / 30.0f, .rare_min = 20,
@@ -117,7 +117,7 @@ static void advance(pet_t *p, int64_t t, int dt, int tz_min)
         p->love -= LOVE_AWAKE * h, p->walk -= WALK_AWAKE * h;
         p->unseen += h;
         bool night = hour >= 23 || hour < 7;
-        if (((night && p->energy < 0.6f) || p->energy < 0.06f) && t >= p->up_until) p->asleep = true, p->after_mood = -1;
+        if (night && p->energy < 0.6f && t >= p->up_until) p->asleep = true, p->after_mood = -1;
     }
     p->annoy = fmaxf(0, p->annoy - dt / 90.0f);
     p->stride *= expf(-dt / 30.0f);
@@ -153,7 +153,7 @@ int pet_event(pet_t *p, int ev)
     switch (ev) {
     case PET_FEED: {
         bool stuffed = p->food > k->full_line, again = stuffed && p->stuffed_at && p->last - p->stuffed_at < (int64_t)k->disgust_s;
-        p->food = clamp01(p->food + 0.4f), p->fun = clamp01(p->fun + 0.05f);
+        p->food = clamp01(p->food + 0.15f), p->energy = clamp01(p->energy + 0.20f), p->fun = clamp01(p->fun + 0.02f);
         if (stuffed) p->stuffed_at = p->last;
         return again ? PIP_DISGUSTED : stuffed ? PIP_NAUSEOUS : PIP_CONTENT;
     }
@@ -164,7 +164,7 @@ int pet_event(pet_t *p, int ev)
         return bored ? PIP_YES : PIP_HAPPY;
     }
     case PET_STROKE:
-        p->love = clamp01(p->love + 0.05f), p->fun = clamp01(p->fun + 0.01f);
+        p->love = clamp01(p->love + 0.08f), p->fun = clamp01(p->fun + 0.01f);
         if (p->after_mood >= 0 && p->after_why == PET_AFTER_SULK) p->after_mood = -1; /* made up */
         return -1;
     case PET_POKE: p->annoy += 1, p->love = clamp01(p->love - 0.01f); return -1;
