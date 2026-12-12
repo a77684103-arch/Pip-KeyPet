@@ -12,7 +12,7 @@
 - **Кабель USB-C**, который передаёт данные (не «только для зарядки»).
 - **Компьютер** с Windows, macOS или Linux и браузер **Google Chrome** или **Microsoft Edge**.
 
-## Как прошить своего Пипа (3 шага)
+## Как прошить своего Пипа 
 
 **Самый простой путь:** открой в Chrome или Edge **https://pip-keypet.ai.studio/**, подключи брелок
 кабелем, нажми «Подключить по кабелю», затем вкладка **«Прошить / обновить»** → **«Прошить»**. Ничего скачивать не надо.
@@ -39,7 +39,7 @@
 
 ## Что умеет Пип
 
-- **Характер:** около 45 эмоций; настроение складывается из еды, сна, игр, внимания и прогулок, времени суток и того,
+- **Характер:** около 44 эмоций; настроение складывается из еды, сна, игр, внимания и прогулок, и того,
   что с ним происходит. Гладь его, тряси, переворачивай экраном вниз, дуй на него, знакомь с людьми (нижняя кнопка).
 - **Приложения:** часы, уход за Пипом, Quick QR, шумомер, бейдж, таймер, секундомер, фонарик, стиль, Bluetooth,
   уведомления, музыка, камера (кнопка спуска для iPhone), пульт для презентаций (листание, указка, скролл,
@@ -47,38 +47,3 @@
 - **Энергосбережение:** засыпает сам, просыпается от касания, кнопки, если взять в руку, и при уведомлении.
 - **Приватность:** уведомления по умолчанию скрыты до открытия; коды, пароли и банки не хранятся вообще.
 
-## Для разработчиков
-
-`ui/` — переносимый C + LVGL 9.5, общий для трёх сборок: прошивки (ESP-IDF 5.5), симулятора в браузере и
-консольного рекордера с проверками. Подробности — в [CLAUDE.md](CLAUDE.md).
-
-```
-git submodule update --init                                     # LVGL
-cmake -S sim -B build -G Ninja && cmake --build build && python3 sim/check.py   # симулятор и проверки
-emcmake cmake -S sim -B build-web -G Ninja && cmake --build build-web && python3 sim/serve.py   # веб-симулятор
-. ~/esp/esp-idf/export.sh && firmware/flash.sh                  # своя сборка на плату, с логом
-tools/release.sh                                                # прошивка для панели: docs/firmware/firmware.js
-```
-
-Панель — это `docs/index.html` (настройки и прошивка, Web Serial и Web Bluetooth прямо из браузера) и
-`docs/debug.html` (дерево эмоций, история, показ эмоций, ручки правил, режим разработчика).
-
----
-
-## English
-
-**Pip** is a pet living in a round keychain (Waveshare ESP32-S3-Touch-AMOLED-1.75C). Easiest: open
-**https://novikovvisuals.github.io/Pip-KeyPet/** in Chrome or Edge. Offline: download this
-repository as a ZIP, unzip, double-click `Pip-Windows.bat`, `Pip-Mac.command` or `Pip-Linux.sh`, plug the keychain in
-with a USB-C data cable, open **«Прошить / обновить»** (Flash / update) and press **«Прошить»** (Flash), choosing
-**USB JTAG/serial**. Chrome or Edge is required (Web Serial). Settings — your badge name, your QR links, sleep timer,
-brightness, sounds and reactions — are on the **«Настройки»** (Settings) tab and are stored on the keychain.
-
-## Лицензия / License
-
-MIT — см. [LICENSE](LICENSE).
-
-## Благодарности / Credits
-
-[LVGL](https://lvgl.io) (MIT), [esptool-js](https://github.com/espressif/esptool-js) (Apache-2.0),
-шрифты JetBrains Mono и IBM Plex Mono (SIL OFL), иконки [Font Awesome Free](https://fontawesome.com) (SIL OFL / CC BY 4.0).
