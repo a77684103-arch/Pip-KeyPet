@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #111112; --panel: #18181b; --line: #27272c; --btn: #242429; --btn-hover: #2e2e34;
-    --text: #ededf2; --dim: #8e8e96; --accent: #6ee7d2; --warn: #ff8a65;
+    --bg: #000000; --panel: #141416; --line: #27272c; --btn: #1c1c20; --btn-hover: #26262b;
+    --text: #ededf2; --dim: #8e8e96; --accent: #ff5a1f; --warn: #ff453a;
   }
   * { box-sizing: border-box; }
   body { margin: 0; height: 100vh; display: flex; overflow: hidden; background: var(--bg); color: var(--text);
@@ -17,10 +17,8 @@
          -webkit-font-smoothing: antialiased; }
   #view {
     flex: 1; position: relative; min-width: 0;
-    background-color: #111112;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.068) 1px, transparent 1px);
-    background-size: 20px 20px;
-    background-position: center;
+    background-color: #000000;
+    background-image: none;
   }
   #view canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   #view canvas.screen { cursor: pointer; }
@@ -45,8 +43,8 @@
   .grid.two { grid-template-columns: repeat(2, 1fr); }
   button { background: var(--btn); color: var(--text); border: 1px solid #353844; border-radius: 8px; padding: 7px 6px;
            font: inherit; cursor: pointer; transition: background .1s; }
-  button:hover { background: var(--btn-hover); }
-  button.on { background: var(--accent); border-color: var(--accent); color: #0b0c0e; }
+  button:hover { background: var(--btn-hover); border-color: rgba(255, 90, 31, 0.45); }
+  button.on { background: var(--accent); border-color: var(--accent); color: #0b0c0e; font-weight: 600; }
   button.cur { border-color: var(--accent); }
   #mood { font-size: 22px; font-weight: 600; }
   #reaction { color: var(--accent); min-height: 18px; }
@@ -59,7 +57,7 @@
   #pad::before { left: 50%; top: 8px; bottom: 8px; width: 1px; }
   #pad::after { top: 50%; left: 8px; right: 8px; height: 1px; }
   #dot { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--accent);
-         box-shadow: 0 0 12px var(--accent); left: 50%; top: 50%; z-index: 1; }
+         box-shadow: 0 0 12px rgba(255, 90, 31, 0.78); left: 50%; top: 50%; z-index: 1; }
   .side { display: flex; flex-direction: column; gap: 6px; flex: 1; }
   .note { color: var(--dim); font-size: 12px; margin-top: 6px; }
   #err { color: var(--warn); }
@@ -138,15 +136,16 @@
     <button data-k="X" data-a="0">Отключить</button>
   </div>
   <div class="mono" id="hostlog">брелок → компьютер: —</div>
-  <div class="note">Приложение «Пульт»: кнопки листают слайды (Page Down / Page Up), зажатая нижняя + наклон — скролл, палец на экране + поворот брелока — указка. «Музыка» с подключённым компьютером управляет его медиа. С зажатым Shift нажмите на экран и тяните: палец остаётся на месте, а брелок поворачивается (указка). Так же с нижней кнопкой — скролл.</div>
+  <div class="note">Приложение «Пульт»: кнопки листают слайды (Page Down / Page Up), зажатая нижняя + наклон — скролл, палец на экране + поворот брелока — указка. С зажатым Shift нажмите на экран и тяните: палец остаётся на месте, а брелок поворачивается (указка). Так же с нижней кнопкой — скролл.</div>
   <div class="note">Так будет вести себя настоящий iPhone по Bluetooth: уведомления и звонки (ANCS), музыка (AMS), затвор камеры (клавиша «громкость +»). Приложение на телефоне не нужно.</div>
 
   <h2>Тамагочи</h2>
   <div id="needs"></div>
   <div class="mono" id="petinfo"></div>
-  <div class="grid" style="margin-top:8px">
+  <div class="grid two" style="margin-top:8px">
     <button id="feed">Покормить</button>
     <button id="play">Поиграть</button>
+    <button id="chargeBtn">На зарядку ⚡</button>
     <button id="auto" class="on">Авто-настроение</button>
   </div>
   <div class="slider-row">
@@ -216,11 +215,12 @@ const RU = {
   bored: '21. Скучает', playful: '23. Игривый', content: '24. Довольный',
   determined: '25. Решительный', modest: '26. Скромный', laughing: '27. Смеётся', crying: '28. Плачет',
   sick: '29. Заболел', exhausted: '30. Без сил', amazed: '31. Восторг', proud: '32. Гордый',
-  grumpy: '33. Ворчливый', silly: '34. Дурашливый', nervous: '35. Нервный', annoyed: '36. Раздражённый',
+  focused: 'Сосредоточен', grumpy: '33. Ворчливый', silly: '34. Дурашливый', nervous: '35. Нервный', annoyed: '36. Раздражённый',
   disappointed: '37. Разочарован', dreamy: '39. Мечтает', guilty: '40. Виноватый',
   calm: '41. Спокойный', cheerful: '42. Бодрый', glitch: '43. Глитч / Ошибка', pleading: '44. Просит ласки',
+  charging: '45. На зарядке ⚡',
   pet: 'гладят', yum: 'ням!', play: 'играем!', poke: 'тык', ouch: 'ай!',
-  yes: 'согласие', no: 'отказ', puzzled: 'озадаченность', cheeky: 'дерзость'
+  yes: 'согласие', no: 'отказ', puzzled: 'озадаченность', cheeky: 'шалит'
 };
 
 // always the fresh build: the browser happily caches pip.js/pip.wasm across rebuilds
@@ -230,36 +230,96 @@ function createJsFallbackPip() {
   offCanvas.width = S; offCanvas.height = S;
   const mainCtx = offCanvas.getContext('2d');
   let ctx = mainCtx;
-  const RETRO_G = 42, RETRO_STEP = 11, RETRO_CELL = 8.2, RETRO_OFF = (S - RETRO_G * RETRO_STEP) / 2;
-  const retroCanvas = document.createElement('canvas');
-  retroCanvas.width = S; retroCanvas.height = S;
-  const retroCtx = retroCanvas.getContext('2d');
-  const retroSampleCanvas = document.createElement('canvas');
-  retroSampleCanvas.width = RETRO_G; retroSampleCanvas.height = RETRO_G;
-  const retroSampleCtx = retroSampleCanvas.getContext('2d', { willReadFrequently: true });
+  const NOTHING_G = 78, NOTHING_STEP = 6, NOTHING_R = 2.05, NOTHING_OFF = (S - NOTHING_G * NOTHING_STEP) / 2;
+  const nothingCanvas = document.createElement('canvas');
+  nothingCanvas.width = S; nothingCanvas.height = S;
+  const nothingCtx = nothingCanvas.getContext('2d');
+  const nothingSampleCanvas = document.createElement('canvas');
+  nothingSampleCanvas.width = NOTHING_G; nothingSampleCanvas.height = NOTHING_G;
+  const nothingSampleCtx = nothingSampleCanvas.getContext('2d', { willReadFrequently: true });
+  const nothingLatticeCanvas = document.createElement('canvas');
+  nothingLatticeCanvas.width = S; nothingLatticeCanvas.height = S;
+  const nlCtx = nothingLatticeCanvas.getContext('2d');
+  if (nlCtx) {
+    nlCtx.fillStyle = '#000000';
+    nlCtx.fillRect(0, 0, S, S);
+    nlCtx.fillStyle = 'rgba(255,255,255,0.032)';
+    const halfN = (NOTHING_G - 1) / 2, maxNR2 = (halfN + 0.35) * (halfN + 0.35);
+    for (let r = 0; r < NOTHING_G; r++) {
+      for (let c = 0; c < NOTHING_G; c++) {
+        const dx = c - halfN, dy = r - halfN;
+        if (dx * dx + dy * dy > maxNR2) continue;
+        nlCtx.beginPath();
+        nlCtx.arc(NOTHING_OFF + (c + 0.5) * NOTHING_STEP, NOTHING_OFF + (r + 0.5) * NOTHING_STEP, NOTHING_R * 0.68, 0, Math.PI * 2);
+        nlCtx.fill();
+      }
+    }
+  }
+  const NDOT_5X7 = {
+    '0': ['01110','10001','10011','10101','11001','10001','01110'],
+    '1': ['00100','01100','00100','00100','00100','00100','01110'],
+    '2': ['01110','10001','00001','00110','01000','10000','11111'],
+    '3': ['01110','10001','00001','00110','00001','10001','01110'],
+    '4': ['00010','00110','01010','10010','11111','00010','00010'],
+    '5': ['11111','10000','11110','00001','00001','10001','01110'],
+    '6': ['00110','01000','10000','11110','10001','10001','01110'],
+    '7': ['11111','00001','00010','00100','01000','01000','01000'],
+    '8': ['01110','10001','10001','01110','10001','10001','01110'],
+    '9': ['01110','10001','10001','01111','00001','00010','01100'],
+    ':': ['000','010','010','000','010','010','000']
+  };
+  function drawNothingDotText(targetCtx, str, cx, cy, col, colonCol, dotR, pitch) {
+    const glyphs = [...str].map(ch => ({ ch, rows: NDOT_5X7[ch] || NDOT_5X7['0'] }));
+    const gap = Math.round(pitch * 1.15);
+    let totalW = 0;
+    for (let i = 0; i < glyphs.length; i++) {
+      totalW += glyphs[i].rows[0].length * pitch + (i < glyphs.length - 1 ? gap : 0);
+    }
+    const totalH = 7 * pitch;
+    let curX = cx - totalW / 2;
+    const topY = cy - totalH / 2 + pitch / 2;
+    targetCtx.save();
+    for (const g of glyphs) {
+      const cols = g.rows[0].length;
+      const fill = g.ch === ':' ? colonCol : col;
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < cols; c++) {
+          const on = g.rows[r][c] === '1';
+          if (!on) continue;
+          targetCtx.fillStyle = fill;
+          targetCtx.beginPath();
+          targetCtx.arc(curX + (c + 0.5) * pitch, topY + r * pitch, dotR, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+      curX += cols * pitch + gap;
+    }
+    targetCtx.restore();
+  }
   const MOODS = [
     'neutral','happy','joyful','sad','angry','furious','sleepy','asleep',
     'surprised','curious','skeptical','suspicious','thinking','love','shy',
     'dizzy','dismayed','afraid','shocked','bored','playful','content',
     'determined','modest','laughing','crying','sick','exhausted','amazed','proud',
     'grumpy','silly','nervous','annoyed','disappointed','dreamy','guilty',
-    'calm','cheerful','glitch','pleading'
+    'calm','cheerful','glitch','pleading','charging'
   ];
   const VOICES = ['poke','happy','sad','growl','oh','love','purr','nom','yawn','dizzy','hm','alarm'];
   const strs = new Map();
   let nextPtr = 1;
   const allocStr = s => { const id = nextPtr++; strs.set(id, s); return id; };
   const st = {
-    mood: 'neutral', reaction: '', auto: true, asleep: false, aod: false, screen: 'pip',
+    mood: 'curious', reaction: '', auto: true, asleep: false, aod: false, screen: 'pip',
     food: 0.82, energy: 0.78, fun: 0.74, love: 0.85, walk: 0.65, dayMood: 0.45,
-    tilt: [0, 0], shake: 0, faceDown: false, steps: 0, theme: 1, menuStyle: 0, volume: 0.8, eco: false
+    tilt: [0, 0], shake: 0, faceDown: false, steps: 0, charging: false, theme: 1, menuStyle: 0, volume: 0.8, eco: false
   };
-  let displayOn = true, idleBlanked = false, lastActivityAt = 0, tSec = 0, reactLeft = 0, menuIdx = 0, badgeLook = 0;
+  let displayOn = true, idleBlanked = false, lastActivityAt = 0, tSec = 0, reactLeft = 0, menuIdx = 1, badgeLook = 0;
   let lastSimTime = null, currentSimNow = null, careFlashText = '', careFlashUntil = 0, carePressedBtn = null;
   let sleepMode = '', sleepWakeSimAt = 0, nextAutoNapSimAt = 0, prevFaceDown = false;
   let wakeTapCount = 0, lastWakeTapAt = -10, wakeTapFlashUntil = 0, wokeSleepyUntil = 0;
+  let chargeOverlayUntil = 0, chargeTickAcc = 0, chargeBatAcc = 0;
   let qrIndex = 0, notifyBannerText = '', notifyBannerUntil = 0;
-  let settingsScroll = 0, settingsPressedId = null;
+  let settingsScroll = 0, settingsScrollTarget = 0, settingsVel = 0, settingsPressedId = null, settingsDragMoved = false;
   let gamePlaySec = 0, gameBonusUntil = 0;
   let gamesScroll = 0, gamesScrollTarget = 0, gamesVel = 0, gamesIdx = 0;
   let gamesPressedKey = null, gamesPressedAt = 0;
@@ -412,29 +472,85 @@ function createJsFallbackPip() {
     }
     return null;
   }
+  let timerPresetSec = 300, timerRemSec = 300, timerRunning = false, timerEndAt = 0;
+  let timerDone = false, timerNextAlarmAt = 0, timerStopAlarmAt = 0, timerPressedBtn = null;
+  function getTimerCurrentRem() {
+    if (timerRunning) return Math.max(0, timerEndAt - swNow());
+    return Math.max(0, timerRemSec);
+  }
+  function getTimerControls() {
+    const controls = [];
+    if (!timerRunning && !timerDone) {
+      const presets = [
+        { id: 'p30', sec: 30, label: '30с' },
+        { id: 'p60', sec: 60, label: '1м' },
+        { id: 'p300', sec: 300, label: '5м' },
+        { id: 'p600', sec: 600, label: '10м' }
+      ];
+      const cw = 56, ch = 30, gap = 8;
+      const x0 = Math.round((S - (cw * presets.length + gap * (presets.length - 1))) / 2);
+      presets.forEach((p, i) => {
+        controls.push({ kind: 'preset', id: p.id, sec: p.sec, label: p.label, x: x0 + i * (cw + gap), y: 112, w: cw, h: ch, r: 15 });
+      });
+      controls.push({ kind: 'adj', id: 'minus', delta: -30, label: '−', x: S / 2 - 144 - 23, y: 196 - 23, w: 46, h: 46, r: 23 });
+      controls.push({ kind: 'adj', id: 'plus', delta: 30, label: '+', x: S / 2 + 144 - 23, y: 196 - 23, w: 46, h: 46, r: 23 });
+    }
+    const bw = 114, bh = 50, bgap = 14, bx0 = Math.round((S - (bw * 2 + bgap)) / 2), by = 286;
+    if (timerDone) {
+      controls.push({ kind: 'act', id: 'stop', label: 'Стоп', x: bx0, y: by, w: bw, h: bh, r: 25 });
+      controls.push({ kind: 'act', id: 'restart', label: 'Заново', x: bx0 + bw + bgap, y: by, w: bw, h: bh, r: 25 });
+    } else {
+      controls.push({ kind: 'act', id: timerRunning ? 'pause' : 'start', label: timerRunning ? 'Пауза' : 'Старт', x: bx0, y: by, w: bw, h: bh, r: 25 });
+      controls.push({ kind: 'act', id: 'reset', label: 'Сброс', x: bx0 + bw + bgap, y: by, w: bw, h: bh, r: 25 });
+    }
+    return controls;
+  }
+  function hitTimerControl(x, y) {
+    for (const c of getTimerControls()) {
+      if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) return c;
+    }
+    return null;
+  }
   let menuScroll = 0, menuScrollTarget = 0, menuVel = 0;
   let menuHover = { x: -1, y: -1, active: false }, menuPressedKey = null, menuPressedAt = 0;
   let menuDragMoved = false, menuLastDragY = 0, menuLastDragAt = 0;
   let phoneState = '—', phoneShots = 0, hostState = 'off', hostNexts = 0, hostPrevs = 0, hostClicks = 0, hostScroll = 0;
   let touchDown = false, didPet = false, touchStart = null, touchLast = null, eyeOffset = [0, 0], eyeVel = [0, 0];
-  let tapCount = 0, lastTapAt = -10, tapAngryThreshold = 4 + Math.floor(Math.random() * 3);
+  let tapCount = 0, lastTapAt = -10, pokeAlt = 0;
   let lookOffset = [0, 0], lookVel = [0, 0], lookTarget = [0, 0], lastLookAt = 0, lastMoodAt = 0;
   let lookSmoothTime = 0.30;
   let microOffset = [0, 0], microVel = [0, 0], microTarget = [0, 0], nextMicroAt = 0.8;
   let pupilLive = [1, 1], pupilLiveVel = [0, 0];
   let headRoll = 0, headRollVel = 0, idleRollTarget = 0, blinkDur = 0.21;
   let hoverGazeUntil = 0, lastHoverPos = [-1, -1];
+  let lookAtUserUntil = 2.6, pupilCenterMix = 0, pupilCenterMixVel = 0, pupilCenterTarget = 0;
+  let camView = [0, 0.16, 0.98];
+  const poseState = { yaw: 0, pitch: 0, roll: 0 };
+  const camLookTarget = () => camView[2] > 0.15
+    ? [Math.max(-0.88, Math.min(0.88, camView[0] * 1.65)), Math.max(-0.78, Math.min(0.78, -(camView[1] - 0.16) * 1.65))]
+    : [0, 0];
+  let stillSec = 0, restingCozy = false, restSleepyAnnounced = false, cozyHeartUntil = 0, nextCozyHeartAt = 6;
+  let carryUntil = 0, prevAccelVec = [0, 1, 0], nextPurrSoundAt = 0;
+  let reactText = '', reactTextUntil = 0, reactTextPtr = 0;
+  let hapticKind = 'OFF', hapticLeft = 0, hapticDur = 0.2;
+  const hapticState = { kind: 'OFF', u: 0 };
+  function triggerHaptic(kind, dur = 0.28) {
+    hapticKind = kind || 'OFF';
+    hapticDur = Math.max(0.05, dur);
+    hapticLeft = hapticKind === 'OFF' ? 0 : hapticDur;
+  }
   const makeEyeAnimState = () => ({
     sx: 1, sxV: 0, sy: 1, syV: 0,
     lidTop: 0, lidTopV: 0, lidBottom: 0, lidBottomV: 0, lidTilt: 0, lidTiltV: 0,
     gazeX: 0, gazeXV: 0, gazeY: 0, gazeYV: 0,
     blush: 0, blushV: 0, bags: 0, bagsV: 0,
     kind: 'normal', prevKind: 'normal', morph: 1, seeded: true,
-    mood: 'neutral', prevMood: 'neutral'
+    mood: 'curious', prevMood: 'curious'
   });
   const eyeAnim = [makeEyeAnimState(), makeEyeAnimState()];
   let moodRgb = [255, 255, 255], moodRgbV = [0, 0, 0];
   let emoHeavyY = 0, emoHeavyYV = 0, emoBuoy = 0, emoBuoyV = 0;
+  let sleepAnim = 0, wakeAodAlpha = 0, preSleepMood = 'curious';
   let lookRand = 0.9 + Math.random() * 0.55, moodRand = 0.6 + Math.random() * 0.8;
   let lookFreeSec = 2.0 + Math.random() * 2.8, moodFreeSec = 3 + Math.random() * 6;
   let nextBlinkAt = 2.4, blinkLeft = 0, doubleBlinkPending = false, closedGazeScale = 1, closedGazeVel = 0;
@@ -453,21 +569,26 @@ function createJsFallbackPip() {
     'exhausted', 'cheeky', 'poke', 'ouch', 'no'
   ]);
   const AUTO_MOODS = [
-    'neutral', 'happy', 'joyful', 'curious', 'thinking', 'love', 'shy',
-    'playful', 'content', 'determined', 'modest', 'laughing', 'amazed', 'proud',
-    'silly', 'dreamy', 'cheerful'
+    'curious', 'curious', 'neutral', 'content', 'dreamy', 'shy',
+    'happy', 'joyful', 'playful', 'modest', 'amazed', 'calm', 'cheerful'
   ];
   function getCareStatus() {
     const urgents = [];
     if (st.energy < 0.10) urgents.push({ key: 'energy', sev: (0.10 - st.energy) / 0.10, moods: ['sleepy'], hint: 'Сонный · мало энергии' });
     if (st.love < 0.15) urgents.push({ key: 'love', sev: (0.15 - st.love) / 0.15, moods: ['pleading'], hint: 'Просит погладить!' });
-    if (st.food < 0.25) urgents.push({ key: 'food', sev: (0.25 - st.food) / 0.25, moods: ['angry', 'skeptical'], hint: 'Злой и скептичный · голоден' });
+    if (st.food < 0.25) urgents.push({ key: 'food', sev: (0.25 - st.food) / 0.25, moods: ['pleading', 'sad'], hint: 'Грустный · хочет кушать' });
     if (st.fun < 0.20) urgents.push({ key: 'fun', sev: (0.20 - st.fun) / 0.20, moods: ['sad'], hint: 'Грустный · хочет играть' });
     urgents.sort((a, b) => b.sev - a.sev);
     return urgents;
   }
   function sleepPip(mode = 'manual') {
     if (st.screen !== 'pip') return;
+    if (!st.asleep) {
+      const carryNow = st.auto && !st.reaction && tSec < carryUntil;
+      const prev = st.reaction || (carryNow ? 'focused' : st.mood) || 'curious';
+      preSleepMood = prev === 'asleep' ? 'curious' : prev;
+      sleepAnim = 0;
+    }
     st.asleep = true;
     st.aod = true;
     sleepMode = mode;
@@ -484,6 +605,8 @@ function createJsFallbackPip() {
     sleepWakeSimAt = mode === 'auto' ? (baseNow + 60 + Math.random() * 120) : 0;
   }
   function wakePip(toMood = 'sleepy') {
+    wakeAodAlpha = sleepAnim >= 0.48 ? Math.min(1, (sleepAnim - 0.48) / 0.52) : 0;
+    sleepAnim = 0;
     st.asleep = false;
     st.aod = false;
     sleepMode = '';
@@ -499,6 +622,7 @@ function createJsFallbackPip() {
       st.reaction = '';
       reactLeft = 0;
       wokeSleepyUntil = tSec + 12;
+      lookAtUserUntil = tSec + 2.6;
       M._sim_say(8);
     }
     lastMoodAt = tSec;
@@ -556,44 +680,36 @@ function createJsFallbackPip() {
     return null;
   }
   const MENU_ITEMS = [
-    { id: 'pip', label: 'Пип', sub: 'Лицо и настроение', badge: '#A7E860', icon: 'pip' },
-    { id: 'clock', label: 'Часы', sub: 'Время и дата', badge: '#8AA4FF', icon: 'clock' },
-    { id: 'care', label: 'Забота', sub: 'Еда, сон и игра', badge: '#F58DA8', icon: 'care' },
-    { id: 'badge', label: 'Бейдж', sub: 'Имя владельца', badge: '#93C5FD', icon: 'badge' },
-    { id: 'timer', label: 'Таймер', sub: 'Обратный отсчёт', badge: '#F7A95B', icon: 'timer' },
-    { id: 'stopwatch', label: 'Секундомер', sub: 'Точный замер', badge: '#7DD3FC', icon: 'stopwatch' },
-    { id: 'noise', label: 'Шумомер', sub: 'Уровень вокруг', badge: '#74CE95', icon: 'noise' },
-    { id: 'torch', label: 'Фонарик', sub: 'Яркий белый свет', badge: '#FDE047', icon: 'torch' },
-    { id: 'qr', label: 'Quick QR', sub: 'Код и визитка', badge: '#CBD5E1', icon: 'qr' },
-    { id: 'games', label: 'Игры', sub: 'Динозаврик и ещё 6', badge: '#E89BFF', icon: 'games' },
-    { id: 'music', label: 'Музыка', sub: 'Пульт плеера', badge: '#FDA4AF', icon: 'music' },
-    { id: 'settings', label: 'Настройки', sub: 'Экран, звук и сон', badge: '#94A3B8', icon: 'settings' }
+    { id: 'pip', label: 'Пип', sub: 'Лицо и настроение', badge: '#ff5a1f', icon: 'pip' },
+    { id: 'clock', label: 'Часы', sub: 'Время и дата', badge: '#ff5a1f', icon: 'clock' },
+    { id: 'care', label: 'Забота', sub: 'Еда, сон и игра', badge: '#ff5a1f', icon: 'care' },
+    { id: 'badge', label: 'Бейдж', sub: 'Имя владельца', badge: '#ff5a1f', icon: 'badge' },
+    { id: 'timer', label: 'Таймер', sub: 'Обратный отсчёт', badge: '#ff5a1f', icon: 'timer' },
+    { id: 'stopwatch', label: 'Секундомер', sub: 'Точный замер', badge: '#ff5a1f', icon: 'stopwatch' },
+    { id: 'noise', label: 'Шумомер', sub: 'Уровень вокруг', badge: '#ff5a1f', icon: 'noise' },
+    { id: 'torch', label: 'Фонарик', sub: 'Яркий белый свет', badge: '#ff5a1f', icon: 'torch' },
+    { id: 'qr', label: 'Quick QR', sub: 'Код и визитка', badge: '#ff5a1f', icon: 'qr' },
+    { id: 'games', label: 'Игры', sub: 'Динозаврик и ещё 6', badge: '#ff5a1f', icon: 'games' },
+    { id: 'settings', label: 'Настройки', sub: 'Экран, глаза, сон и др.', badge: '#ff5a1f', icon: 'settings' }
   ];
   const GAME_ITEMS = [
-    { id: 'dino', label: 'Динозаврик', sub: 'Бег и кактусы', badge: '#74CE95', icon: 'dino' },
-    { id: 'xo', label: 'Крестики-нолики', sub: 'Партия против Пипа', badge: '#FDA4AF', icon: 'xo' },
-    { id: 'ball', label: 'Шарик', sub: 'Наклон и баланс', badge: '#C3A6FF', icon: 'games' },
-    { id: 'eight', label: 'Шар-восьмёрка', sub: 'Предсказание', badge: '#8AA4FF', icon: 'eight' },
-    { id: 'coin', label: 'Монетка', sub: 'Орёл или решка', badge: '#F7A95B', icon: 'coin' },
-    { id: 'dice', label: 'Кубик', sub: 'Бросок 1–6', badge: '#A7E860', icon: 'dice' },
-    { id: 'maze', label: 'Лабиринт', sub: 'Путь к выходу', badge: '#86EFAC', icon: 'maze' }
+    { id: 'dino', label: 'Динозаврик', sub: 'Бег и кактусы', badge: '#ff5a1f', icon: 'dino' },
+    { id: 'xo', label: 'Крестики-нолики', sub: 'Партия против Пипа', badge: '#ff5a1f', icon: 'xo' },
+    { id: 'ball', label: 'Шарик', sub: 'Наклон и баланс', badge: '#ff5a1f', icon: 'games' },
+    { id: 'eight', label: 'Шар-восьмёрка', sub: 'Предсказание', badge: '#ff5a1f', icon: 'eight' },
+    { id: 'coin', label: 'Монетка', sub: 'Орёл или решка', badge: '#ff5a1f', icon: 'coin' },
+    { id: 'dice', label: 'Кубик', sub: 'Бросок 1–6', badge: '#ff5a1f', icon: 'dice' },
+    { id: 'maze', label: 'Лабиринт', sub: 'Путь к выходу', badge: '#ff5a1f', icon: 'maze' }
   ];
   const GAME_IDS = new Set(GAME_ITEMS.map(x => x.id));
-  function getQrBadgeColor(title, url, idx) {
-    const s = (title + ' ' + url).toLowerCase();
-    if (s.includes('telegram') || s.includes('t.me')) return '#38BDF8';
-    if (s.includes('insta')) return '#F472B6';
-    if (s.includes('youtube') || s.includes('youtu.be')) return '#F87171';
-    if (s.includes('vk.com') || s.includes('вк')) return '#60A5FA';
-    if (s.includes('tiktok')) return '#2DD4BF';
-    if (s.includes('github')) return '#CBD5E1';
-    return ['#A7E860', '#8AA4FF', '#F7A95B', '#C3A6FF'][idx % 4];
+  function getQrBadgeColor() {
+    return '#ff5a1f';
   }
   function getQrItems() {
     const os = typeof getOsSettings === 'function' ? getOsSettings() : { links: [] };
     const active = (os.links || []).filter(l => l && (l[0] || l[1] || l[2]));
     if (!active.length) {
-      return [{ id: 'qr_empty', label: 'Ссылки не заданы', sub: 'Настройки → Quick QR на сайте', badge: '#64748B', icon: 'qr', isEmpty: true, qrIdx: 0 }];
+      return [{ id: 'qr_empty', label: 'Ссылки не заданы', sub: 'Настройки → Quick QR на сайте', badge: '#7c3014', icon: 'qr', isEmpty: true, qrIdx: 0 }];
     }
     return active.map((l, i) => {
       const t = (l[0] || '').trim();
@@ -611,33 +727,43 @@ function createJsFallbackPip() {
   }
   function isListScreen(s) { return s === 'menu' || s === 'games' || s === 'qr'; }
   function getMenuItems(listScr = st.screen) { return listScr === 'games' ? GAME_ITEMS : listScr === 'qr' ? getQrItems() : MENU_ITEMS; }
-  function getListMaxScroll(listScr = st.screen) {
+  function getListScrollBounds(listScr = st.screen) {
     const count = getMenuItems(listScr).length;
-    const totalH = 54 + count * 96 + 44;
-    return Math.max(0, totalH - S);
+    const minS = -90;
+    const maxS = Math.max(minS, (count - 1) * 90 - 90);
+    return [minS, maxS];
   }
   function getListLayout(listScr = st.screen) {
     const items = getMenuItems(listScr);
     const sc = listScr === 'games' ? gamesScroll : listScr === 'qr' ? qrScroll : menuScroll;
     const rows = [];
-    const baseW = 392, rowH = 84, step = 96, topPad = 54;
+    const baseW = 396, rowH = 84, step = 90, topPad = 101;
     for (let i = 0; i < items.length; i++) {
       const y = topPad + i * step - sc;
       const cy = y + rowH / 2;
       const dist = Math.abs(cy - S / 2) / (S / 2);
-      const edgeT = Math.max(0, Math.min(1, (dist - 0.58) / 0.40));
-      const w = Math.round(baseW * (1 - 0.16 * edgeT * edgeT));
-      const x = Math.round((S - w) / 2);
-      const alpha = Math.pow(Math.max(0, 1 - edgeT), 1.45);
-      rows.push({ kind: 'item', index: i, item: items[i], x, y, w, h: rowH, cy, alpha });
+      const scale = Math.max(0.54, 1 - 0.42 * Math.pow(Math.min(1.15, dist), 1.32));
+      const cyDraw = S / 2 + (cy - S / 2) * (1 - 0.10 * Math.min(1.25, dist * dist));
+      const x = Math.round((S - baseW) / 2);
+      const yDraw = cyDraw - rowH / 2;
+      const alpha = Math.max(0, Math.min(1, 1 - Math.pow(Math.max(0, (dist - 0.34) / 0.66), 1.65)));
+      rows.push({ kind: 'item', index: i, item: items[i], x, y: yDraw, w: baseW, h: rowH, cy: cyDraw, scale, alpha });
     }
     return rows;
+  }
+  function getCenteredListIdx(listScr, scVal) {
+    const count = getMenuItems(listScr).length;
+    if (count <= 1) return 0;
+    const idx = Math.round((scVal + S / 2 - 143) / 90);
+    return Math.max(0, Math.min(count - 1, idx));
   }
   function hitListRow(x, y, listScr = st.screen) {
     const rows = getListLayout(listScr);
     for (const r of rows) {
       if (r.alpha < 0.08) continue;
-      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r;
+      const hw = (r.w * r.scale) / 2;
+      const hh = (r.h * r.scale) / 2;
+      if (x >= S / 2 - hw && x <= S / 2 + hw && y >= r.cy - hh && y <= r.cy + hh) return r;
     }
     return null;
   }
@@ -792,8 +918,14 @@ function createJsFallbackPip() {
       st.screen = 'qr_view';
       return;
     }
-    if (item.id === 'qr') { qrScroll = qrScrollTarget = 0; qrIdx = 0; }
-    else if (item.id === 'dino') dinoReset(false);
+    if (item.id === 'qr') {
+      const qCount = getQrItems().length;
+      qrScroll = qrScrollTarget = qCount <= 1 ? -90 : 0;
+      qrIdx = qCount <= 1 ? 0 : 1;
+    } else if (item.id === 'games') {
+      gamesScroll = gamesScrollTarget = 0;
+      gamesIdx = GAME_ITEMS.length > 1 ? 1 : 0;
+    } else if (item.id === 'dino') dinoReset(false);
     else if (item.id === 'xo') xoReset();
     else if (item.id === 'ball') { ballSt.x = S / 2; ballSt.y = S / 2; ballSt.vx = 0; ballSt.vy = 0; ballSt.score = 0; ballNextTarget(); }
     else if (item.id === 'eight') { eightSt.text = ''; eightSt.anim = 0; eightSt.idle = true; }
@@ -807,8 +939,9 @@ function createJsFallbackPip() {
     if (m === 'afraid') return 0.64;
     if (m === 'furious') return 0.66;
     if (m === 'angry') return 0.78;
-    if (m === 'surprised') return 0.78;
+    if (m === 'surprised') return 0.80;
     if (m === 'suspicious') return 0.80;
+    if (m === 'focused') return 0.92;
     if (m === 'determined' || m === 'grumpy') return 0.82;
     if (m === 'silly') return isRight ? 1.22 : 0.68;
     if (m === 'pleading') return 1.34;
@@ -829,7 +962,8 @@ function createJsFallbackPip() {
       return p;
     }
     if (m === 'happy' || m === 'laughing' || m === 'yes') { p.kind = 'arcs_up'; return p; }
-    if (m === 'pet') { p.kind = 'arcs_up'; p.closedEyes = true; p.extra = 'pet_hearts'; return p; }
+    if (m === 'charging') { p.kind = 'arcs_up'; p.blush = true; p.extra = 'charging_sparks'; return p; }
+    if (m === 'pet') { p.kind = 'arcs_up'; p.closedEyes = true; p.blush = true; p.extra = 'pet_hearts'; return p; }
     if (m === 'joyful' || m === 'yum' || m === 'play') {
       p.kind = 'd_shape'; p.gazeY = 0.25; p.sy = 0.94; p.pupilScale = 1.14;
       return p;
@@ -853,13 +987,18 @@ function createJsFallbackPip() {
     }
     if (st.asleep || m === 'asleep') { p.kind = 'arcs_down'; p.extra = 'zzz'; return p; }
     if (m === 'calm') { p.kind = 'arcs_down'; p.sy = 0.82; return p; }
-    if (m === 'surprised') { p.sx = 1.08; p.sy = 1.12; p.pupilScale = 0.86; return p; }
+    if (m === 'surprised') { p.sx = 1.10; p.sy = 1.14; p.pupilScale = 0.84; return p; }
+    if (m === 'focused') {
+      p.lidTop = 0.22; p.lidBottom = 0.14;
+      p.lidTilt = isRight ? -0.10 : 0.10;
+      p.sx = 1.05; p.sy = 0.92; p.pupilScale = 0.92;
+      return p;
+    }
     if (m === 'curious') {
-      p.sx = isRight ? 1.12 : 0.88;
-      p.sy = isRight ? 1.14 : 0.88;
-      p.lidTop = isRight ? 0 : 0.14;
-      p.pupilScale = 1.15;
-      p.extra = 'question';
+      p.sx = isRight ? 1.10 : 0.95;
+      p.sy = isRight ? 1.12 : 0.95;
+      p.lidTop = isRight ? 0 : 0.08;
+      p.pupilScale = 1.18;
       return p;
     }
     if (m === 'skeptical') {
@@ -912,7 +1051,7 @@ function createJsFallbackPip() {
       else { p.sx = 1.08; p.sy = 1.04; }
       return p;
     }
-    if (m === 'content') { p.lidTop = 0.44; p.sy = 0.92; return p; }
+    if (m === 'content') { p.lidTop = 0.38; p.lidBottom = 0.22; p.sy = 0.88; p.blush = true; p.pupilScale = 1.08; return p; }
     if (m === 'determined') {
       p.lidTop = 0.3; p.lidTilt = isRight ? -0.32 : 0.32;
       p.sx = 1.02; p.sy = 0.96; p.pupilScale = 0.85;
@@ -968,7 +1107,14 @@ function createJsFallbackPip() {
     if (m === 'glitch') { p.kind = 'glitch_x'; return p; }
     return p;
   }
-  function setReact(r, dur = 2.4) { st.reaction = r; reactLeft = dur; }
+  function setReact(r, dur = 2.4, text = '') {
+    st.reaction = r;
+    reactLeft = dur;
+    if (text) {
+      reactText = text;
+      reactTextUntil = tSec + Math.max(dur, 1.5);
+    }
+  }
   function renderPillListScreen(listScr, font) {
     const hoveredRow = menuHover.active ? hitListRow(menuHover.x, menuHover.y, listScr) : null;
     const pressedKey = listScr === 'games' ? gamesPressedKey : listScr === 'qr' ? qrPressedKey : menuPressedKey;
@@ -986,30 +1132,48 @@ function createJsFallbackPip() {
       const isBtnFocus = r.index === activeIdx && !hoveredRow;
       const key = listScr === 'qr' ? 'qr_' + r.index : r.item.id;
       const isPress = flashActive && pressedKey === key;
-      const scale = isPress ? 0.972 : 1;
+      const scale = r.scale * (isPress ? 0.968 : 1);
       ctx.save();
       ctx.globalAlpha = r.alpha;
       ctx.translate(S / 2, r.cy);
       ctx.scale(scale, scale);
       ctx.translate(-S / 2, -r.cy);
-      const fill = isPress ? '#2b2b30' : isHover ? '#26262a' : isBtnFocus ? '#232327' : '#1e1e21';
-      const border = isHover || isBtnFocus ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)';
+      const isNothing = st.theme === 4;
+      const isDiag = st.theme === 3;
+      const itemAcc = isDiag ? '#34c759' : '#ff5a1f';
+      const fill = isNothing
+        ? (isPress ? '#1a0f0a' : isHover ? '#130b08' : isBtnFocus ? '#100a07' : '#050506')
+        : (isPress ? '#1e0f09' : isHover ? '#120a07' : isBtnFocus ? '#0d0705' : '#000000');
+      const border = isNothing
+        ? (isHover || isBtnFocus ? itemAcc : 'rgba(255, 90, 31, 0.35)')
+        : (isHover || isBtnFocus ? itemAcc : (isDiag ? 'rgba(52, 199, 89, 0.25)' : 'rgba(255, 90, 31, 0.26)'));
       ctx.fillStyle = fill;
       ctx.strokeStyle = border;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = isNothing ? 1.4 : (isHover || isBtnFocus ? 1.5 : 1.1);
+      if (isNothing) ctx.setLineDash([2, 4]);
       ctx.beginPath();
-      ctx.roundRect(r.x, r.y, r.w, r.h, 38);
+      ctx.roundRect(r.x, r.y, r.w, r.h, 40);
       ctx.fill();
       ctx.stroke();
+      if (isNothing) {
+        ctx.setLineDash([]);
+        if (isHover || isBtnFocus) {
+          ctx.fillStyle = itemAcc;
+          ctx.beginPath();
+          ctx.arc(r.x + r.w - 20, r.y + r.h / 2, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
-      const medR = 29;
-      const medCx = r.x + 13 + medR;
+      const medR = 30;
+      const medCx = r.x + 12 + medR;
       const medCy = r.y + r.h / 2;
-      ctx.fillStyle = r.item.badge;
+      const badgeCol = isDiag ? '#34c759' : (r.item.isEmpty ? '#7c3014' : '#ff5a1f');
+      ctx.fillStyle = badgeCol;
       ctx.beginPath();
       ctx.arc(medCx, medCy, medR, 0, Math.PI * 2);
       ctx.fill();
-      drawMedallionGlyph(ctx, r.item.icon, medCx, medCy, r.item.badge);
+      drawMedallionGlyph(ctx, r.item.icon, medCx, medCy, badgeCol);
 
       const textX = medCx + medR + 16;
       const maxTextW = r.x + r.w - textX - 22;
@@ -1023,36 +1187,74 @@ function createJsFallbackPip() {
       ctx.fillText(r.item.sub, textX, r.y + 62, maxTextW);
       ctx.restore();
     }
-    const topMask = ctx.createLinearGradient(0, 0, 0, 62);
-    topMask.addColorStop(0, 'rgba(0,0,0,0.98)');
-    topMask.addColorStop(0.55, 'rgba(0,0,0,0.55)');
+    const topMask = ctx.createLinearGradient(0, 0, 0, 42);
+    topMask.addColorStop(0, 'rgba(0,0,0,0.96)');
+    topMask.addColorStop(0.55, 'rgba(0,0,0,0.45)');
     topMask.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = topMask;
-    ctx.fillRect(0, 0, S, 62);
+    ctx.fillRect(0, 0, S, 42);
 
-    const botMask = ctx.createLinearGradient(0, S - 62, 0, S);
+    const botMask = ctx.createLinearGradient(0, S - 42, 0, S);
     botMask.addColorStop(0, 'rgba(0,0,0,0)');
-    botMask.addColorStop(0.45, 'rgba(0,0,0,0.55)');
-    botMask.addColorStop(1, 'rgba(0,0,0,0.98)');
+    botMask.addColorStop(0.45, 'rgba(0,0,0,0.45)');
+    botMask.addColorStop(1, 'rgba(0,0,0,0.96)');
     ctx.fillStyle = botMask;
-    ctx.fillRect(0, S - 62, S, 62);
+    ctx.fillRect(0, S - 42, S, 42);
     ctx.restore();
   }
+  const EYE_COLOR_NAMES = {
+    '#ffffff': 'Белый',
+    '#6ee7d2': 'Мята',
+    '#ff5a1f': 'Оранжевый',
+    '#ff5f87': 'Розовый',
+    '#ffd60a': 'Жёлтый',
+    '#34c759': 'Зелёный',
+    '#bf5af2': 'Фиолетовый'
+  };
+  const EYE_SHAPE_NAMES = { default: 'Обычные', retro: 'Точки', stars: 'Звёздочки', cat: 'Кошачьи' };
+  const CLOCK_STYLE_NAMES = { digital: 'Цифровые', compact: 'Компакт', analog: 'Стрелки', minimal: 'Миним.' };
+  const POWER_NAMES = { 15: '15 с', 30: '30 с', 60: '1 мин', 120: '2 мин', 300: '5 мин', 0: 'Никогда' };
+  function getOsSettingsMaxScroll() {
+    const count = 14;
+    return Math.max(0, 108 + count * 56 + 44 - S);
+  }
   function getOsSettingsRows() {
-    const os = typeof getOsSettings === 'function' ? getOsSettings() : { theme: st.theme, eco: st.eco, bright: 80, feats: { 3: st.volume > 0, 2: true } };
+    const os = typeof getOsSettings === 'function' ? getOsSettings() : { theme: st.theme, eco: st.eco, bright: 80, power: 30, privacy: 1, feats: { 0: true, 2: true, 3: st.volume > 0, 4: true } };
+    const curEye = typeof getEyeStyle === 'function' ? getEyeStyle() : { shape: 'default', color: '#ffffff' };
+    const curClk = typeof getClockCfg === 'function' ? getClockCfg() : { style: 'digital', h24: true };
     const soundOn = st.volume > 0 && os.feats[3] !== false;
+    const hexLow = String(curEye.color || '#ffffff').toLowerCase();
     const rows = [
-      { id: 'theme', label: 'Тема', val: st.theme === 3 ? 'Диагностика' : 'Приборка', on: st.theme === 3 },
+      { id: 'theme', label: 'Тема', val: st.theme === 4 ? 'Nothing OS' : st.theme === 3 ? 'Диагностика' : 'Приборка', on: true },
+      { id: 'eyeShape', label: 'Глаза', val: EYE_SHAPE_NAMES[curEye.shape] || 'Обычные', on: curEye.shape !== 'default' },
+      { id: 'eyeColor', label: 'Цвет глаз', val: EYE_COLOR_NAMES[hexLow] || hexLow.toUpperCase(), on: true, swatch: curEye.color },
+      { id: 'autoMood', label: 'Авто-эмоции', val: st.auto ? 'Вкл' : 'Выкл', on: !!st.auto },
       { id: 'sound', label: 'Звук', val: soundOn ? 'Вкл' : 'Выкл', on: soundOn },
+      { id: 'bright', label: 'Яркость', val: `${Math.round(os.bright || 80)}%`, on: true },
+      { id: 'power', label: 'Авто-сон', val: POWER_NAMES[os.power] || `${os.power} с`, on: os.power !== 0 },
       { id: 'eco', label: 'Эко-режим', val: os.eco ? 'Вкл' : 'Выкл', on: !!os.eco },
-      { id: 'facedown', label: 'Сон экраном вниз', val: os.feats[2] !== false ? 'Вкл' : 'Выкл', on: os.feats[2] !== false },
-      { id: 'bright', label: 'Яркость', val: `${Math.round(os.bright || 80)}%`, on: true }
+      { id: 'facedown', label: 'Сон вниз экраном', val: os.feats[2] !== false ? 'Вкл' : 'Выкл', on: os.feats[2] !== false },
+      { id: 'shake', label: 'Реакция на тряску', val: os.feats[0] !== false ? 'Вкл' : 'Выкл', on: os.feats[0] !== false },
+      { id: 'chargeEat', label: 'Зарядка = еда', val: os.feats[4] !== false ? 'Вкл' : 'Выкл', on: os.feats[4] !== false },
+      { id: 'privacy', label: 'Уведомления', val: os.privacy === 0 ? 'Открыто' : os.privacy === 2 ? 'Выкл' : 'Скрыто', on: os.privacy !== 2 },
+      { id: 'clockStyle', label: 'Циферблат', val: CLOCK_STYLE_NAMES[curClk.style] || 'Цифровые', on: true },
+      { id: 'clock24h', label: 'Формат часов', val: curClk.h24 !== false ? '24 часа' : '12 часов', on: true }
     ];
-    return rows.map((item, i) => ({ ...item, x: 52, y: 120 + i * 54, w: S - 104, h: 46 }));
+    return rows.map((item, i) => {
+      const y = 108 + i * 56 - settingsScroll;
+      const cy = y + 23;
+      const dist = Math.abs(cy - S / 2) / (S / 2);
+      const scale = Math.max(0.80, 1 - 0.18 * Math.pow(Math.min(1.1, dist), 1.5));
+      const alpha = Math.max(0, Math.min(1, 1 - Math.pow(Math.max(0, (dist - 0.56) / 0.44), 1.5)));
+      return { ...item, x: 48, y, w: S - 96, h: 46, cy, scale, alpha };
+    });
   }
   function hitOsSettingRow(x, y) {
     for (const r of getOsSettingsRows()) {
-      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r;
+      if (r.alpha < 0.08 || r.y + r.h < 90 || r.y > S - 24) continue;
+      const hw = (r.w * r.scale) / 2;
+      const hh = (r.h * r.scale) / 2;
+      if (x >= S / 2 - hw && x <= S / 2 + hw && y >= r.cy - hh && y <= r.cy + hh) return r;
     }
     return null;
   }
@@ -1293,31 +1495,387 @@ function createJsFallbackPip() {
     qrCache.set(key, bestGrid);
     return bestGrid;
   }
-  function renderScreen() {
+  function getClockTimePartsSim(baseMs, cfg) {
+    const c = cfg || { tz: 'auto', h24: true };
+    let h24, m, s, dateStr, tzLabel;
+    if (c.tz !== undefined && c.tz !== 'auto' && Number.isFinite(Number(c.tz))) {
+      const tzMin = Number(c.tz);
+      const d = new Date(baseMs + tzMin * 60000);
+      h24 = d.getUTCHours();
+      m = d.getUTCMinutes();
+      s = d.getUTCSeconds();
+      dateStr = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const absM = Math.abs(tzMin);
+      tzLabel = tzMin === 0 ? 'UTC' : `UTC${tzMin > 0 ? '+' : '-'}${Math.floor(absM / 60)}${absM % 60 ? ':' + String(absM % 60).padStart(2, '0') : ''}`;
+    } else {
+      const d = new Date(baseMs);
+      h24 = d.getHours();
+      m = d.getMinutes();
+      s = d.getSeconds();
+      dateStr = d.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'short' });
+      tzLabel = '';
+    }
+    const use24 = c.h24 !== false;
+    const ampm = use24 ? '' : (h24 >= 12 ? 'PM' : 'AM');
+    const hDisp = use24 ? h24 : ((h24 % 12) || 12);
+    return {
+      h24, m, s,
+      hh: String(hDisp).padStart(2, '0'),
+      mm: String(m).padStart(2, '0'),
+      ss: String(s).padStart(2, '0'),
+      ampm, dateStr, tzLabel
+    };
+  }
+  function drawClockBatteryPill(cx, cy, bat, font) {
+    const pct = Math.max(0, Math.min(100, Math.round(bat && typeof bat.level === 'number' ? bat.level : 86)));
+    const charging = !!(bat && bat.charging);
+    const pillAcc = st.theme === 3 ? '#34c759' : '#ff5a1f';
+    const fillCol = pct > 10 ? pillAcc : '#ff453a';
+    const w = charging ? 116 : 104, h = 28;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';
+    ctx.strokeStyle = charging ? pillAcc : (st.theme === 3 ? 'rgba(52, 199, 89, 0.45)' : 'rgba(255, 90, 31, 0.45)');
+    ctx.lineWidth = 1.2;
+    if (st.theme === 4) ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2);
+    ctx.fill();
+    ctx.stroke();
+    if (st.theme === 4) ctx.setLineDash([]);
+
+    const bx = cx - w / 2 + 13;
+    const by = cy - 7;
+    ctx.strokeStyle = pillAcc;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, 26, 14, 3.5);
+    ctx.stroke();
+    ctx.fillStyle = pillAcc;
+    ctx.fillRect(bx + 26.5, cy - 3, 2.5, 6);
+
+    const fillW = Math.max(2, Math.round(21 * (pct / 100)));
+    ctx.fillStyle = fillCol;
+    ctx.beginPath();
+    ctx.roundRect(bx + 2.5, by + 2.5, fillW, 9, 1.8);
+    ctx.fill();
+
+    ctx.fillStyle = '#f2f2f7';
+    ctx.font = `700 14px ${font}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(charging ? `${pct}% ⚡` : `${pct}%`, bx + 34, cy + 0.5);
+    ctx.restore();
+  }
+  function drawClockStepsPill(cx, cy, stepsCount, font) {
+    const steps = Math.max(0, Math.round(Number(stepsCount) || 0));
+    const txt = `${steps.toLocaleString('ru-RU')} шаг.`;
+    const pillAcc = st.theme === 3 ? '#34c759' : '#ff5a1f';
+    ctx.save();
+    ctx.font = `700 13.5px ${font}`;
+    const textW = ctx.measureText(txt).width;
+    const w = Math.max(106, Math.round(textW + 46));
+    const h = 28;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';
+    ctx.strokeStyle = st.theme === 3 ? 'rgba(52, 199, 89, 0.45)' : 'rgba(255, 90, 31, 0.45)';
+    ctx.lineWidth = 1.2;
+    if (st.theme === 4) ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2);
+    ctx.fill();
+    ctx.stroke();
+    if (st.theme === 4) ctx.setLineDash([]);
+
+    const ix = cx - w / 2 + 17;
+    ctx.fillStyle = pillAcc;
+    ctx.beginPath(); ctx.ellipse(ix, cy - 2.5, 2.8, 4.4, -0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ix + 7.5, cy + 2.5, 2.8, 4.4, 0.22, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#f2f2f7';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, ix + 15, cy + 0.5);
+    ctx.restore();
+  }
+  function drawNothingDotMatrixOutput(aodDim = false) {
     ctx = mainCtx;
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, S, S);
+    ctx.drawImage(nothingLatticeCanvas, 0, 0);
+    nothingSampleCtx.clearRect(0, 0, NOTHING_G, NOTHING_G);
+    nothingSampleCtx.imageSmoothingEnabled = true;
+    nothingSampleCtx.imageSmoothingQuality = 'high';
+    nothingSampleCtx.drawImage(nothingCanvas, 0, 0, NOTHING_G, NOTHING_G);
+    const pix = nothingSampleCtx.getImageData(0, 0, NOTHING_G, NOTHING_G).data;
+    const halfG = (NOTHING_G - 1) / 2;
+    const maxR2 = (halfG + 0.35) * (halfG + 0.35);
+    for (let r = 0; r < NOTHING_G; r++) {
+      for (let c = 0; c < NOTHING_G; c++) {
+        const dx = c - halfG, dy = r - halfG;
+        if (dx * dx + dy * dy > maxR2) continue;
+        const idx = (r * NOTHING_G + c) * 4;
+        const rr = pix[idx], gg = pix[idx + 1], bb = pix[idx + 2];
+        const lum = Math.max(rr, gg, bb);
+        if (lum < (aodDim ? 22 : 30)) continue;
+        const a = aodDim ? Math.min(0.68, (lum - 14) / 145) : Math.min(1, (lum - 16) / 130);
+        const k = 255 / Math.max(1, lum);
+        ctx.fillStyle = `rgba(${Math.round(rr * k)},${Math.round(gg * k)},${Math.round(bb * k)},${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(NOTHING_OFF + (c + 0.5) * NOTHING_STEP, NOTHING_OFF + (r + 0.5) * NOTHING_STEP, NOTHING_R, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  function drawChargeBezelOverlay(showPill = true, showRing = true) {
+    const batInfo = typeof getBatteryInfo === 'function' ? getBatteryInfo() : { level: 86, charging: true };
+    const pct = Math.max(0, Math.min(100, Math.round(batInfo.level || 86)));
+    const rem = Math.max(0, chargeOverlayUntil - tSec);
+    const fade = rem < 0.5 ? rem / 0.5 : 1;
+    const pulse = 0.72 + 0.28 * Math.sin(tSec * 7.5);
+    const cx0 = S / 2, cy0 = S / 2;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    if (showRing) {
+      ctx.strokeStyle = 'rgba(255, 90, 31, 0.20)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(cx0, cy0, 222, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const sweep = Math.max(0.08, pct / 100) * Math.PI * 2;
+      ctx.strokeStyle = `rgba(255, 90, 31, ${(0.92 * pulse).toFixed(3)})`;
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx0, cy0, 222, -Math.PI / 2, -Math.PI / 2 + sweep);
+      ctx.stroke();
+    }
+
+    if (showPill) {
+      const w = 136, h = 32, py = 382;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';
+      ctx.strokeStyle = '#ff5a1f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx0 - w / 2, py - h / 2, w, h, h / 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 15px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`⚡ ${pct}%`, cx0, py + 0.5);
+    }
+    ctx.restore();
+  }
+  function renderScreen() {
+    const customShapeNow = (typeof getEyeStyle === 'function' ? getEyeStyle().shape : 'default') || 'default';
+    const useNothingEyes = st.screen === 'pip' && customShapeNow === 'retro';
+    const targetCtx = useNothingEyes ? nothingCtx : mainCtx;
+    renderScreenBody(targetCtx, useNothingEyes);
+    if (useNothingEyes) {
+      const sleepDim = !!(st.aod || st.asleep) && sleepAnim >= 0.50;
+      drawNothingDotMatrixOutput(sleepDim);
+      // Draw crisp legible text overlays on top of dot-matrix Pip face
+      ctx = mainCtx;
+      if (sleepDim && typeof drawNothingPipCrispAodText === 'function') {
+        drawNothingPipCrispAodText();
+      } else {
+        if (wakeAodAlpha > 0.01 && typeof drawNothingPipCrispAodText === 'function') {
+          drawNothingPipCrispAodText(wakeAodAlpha);
+        }
+        if (chargeOverlayUntil > tSec) drawChargeBezelOverlay(true, false);
+        if (notifyBannerUntil > tSec && notifyBannerText) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(16, 16, 20, 0.95)';
+          ctx.strokeStyle = '#ff5a1f';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(76, 44, S - 152, 42, 21); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f2f2f5';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '600 13px "Courier New", monospace';
+          ctx.fillText(notifyBannerText, S / 2, 65, S - 180);
+          ctx.restore();
+        }
+      }
+    }
+  }
+  function drawNothingPipCrispAodText(alphaScale = 1) {
+    const clockCfg = typeof getClockCfg === 'function' ? getClockCfg() : { tz: 'auto', h24: true };
+    const pAod = getClockTimePartsSim((currentSimNow != null ? currentSimNow : Date.now() / 1000) * 1000, clockCfg);
+    const timeLabel = pAod.ampm ? `${pAod.hh}:${pAod.mm} ${pAod.ampm}` : `${pAod.hh}:${pAod.mm}`;
+    const tapPulse = wakeTapFlashUntil > tSec ? 0.16 : 0;
+    const isFullSleep = !!(st.aod || st.asleep) && sleepAnim >= 0.50;
+    const smooth01 = t => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+    const clockT = isFullSleep ? (sleepAnim >= 0.999 ? 1 : smooth01((sleepAnim - 0.54) / 0.44)) : alphaScale * 0.65;
+    const extraT = isFullSleep ? (sleepAnim >= 0.999 ? 1 : smooth01((sleepAnim - 0.66) / 0.34)) : alphaScale * 0.4;
+    const yShift = isFullSleep ? 10 * (1 - clockT) : 0;
+    ctx.save();
+    ctx.textAlign = 'center';
+    if (clockT > 0.01) {
+      ctx.fillStyle = `rgba(218, 224, 236, ${((0.52 + tapPulse * 0.45) * clockT).toFixed(3)})`;
+      ctx.font = `600 ${pAod.ampm ? 34 : 42}px "Courier New", monospace`;
+      ctx.fillText(timeLabel, S / 2, 114 + yShift);
+      ctx.fillStyle = `rgba(148, 163, 184, ${((0.40 + tapPulse * 0.35) * clockT).toFixed(3)})`;
+      ctx.font = '500 13px "Courier New", monospace';
+      ctx.fillText(pAod.dateStr, S / 2, 138 + yShift);
+    }
+    if (extraT > 0.01) {
+      ctx.fillStyle = `rgba(148, 163, 184, ${(0.38 * extraT).toFixed(3)})`;
+      ctx.font = '600 11px "Courier New", monospace';
+      ctx.fillText('AOD · 3 тапа чтобы разбудить', S / 2, S - 78 - yShift * 0.5);
+    }
+    if (wakeTapCount > 0 && wakeTapFlashUntil > tSec) {
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i < wakeTapCount ? '#ff5a1f' : 'rgba(148, 163, 184, 0.25)';
+        ctx.beginPath();
+        ctx.arc(S / 2 + (i - 1) * 14, S - 56, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function renderScreenBody(targetCtx, dotMatrixPass = false) {
+    ctx = targetCtx || mainCtx;
+    if (st.theme === 4 && !dotMatrixPass && st.screen !== 'pip') {
+      ctx.drawImage(nothingLatticeCanvas, 0, 0);
+    } else {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, S, S);
+    }
     const osCfg = typeof getOsSettings === 'function' ? getOsSettings() : { theme: 1, bright: 80, eco: false, power: 30, privacy: 1, links: [], feats: { 0: true, 1: true, 2: true, 3: true, 4: true, 6: true } };
     const acc = st.theme === 3 ? '#34c759' : '#ff5a1f';
-    const font = st.theme === 3 ? '"Courier New", monospace' : '"Plus Jakarta Sans", system-ui, sans-serif';
+    const font = (st.theme === 3 || st.theme === 4) ? '"Courier New", monospace' : '"Plus Jakarta Sans", system-ui, sans-serif';
     if (isListScreen(st.screen)) {
       renderPillListScreen(st.screen, font);
       return;
     }
     if (st.screen === 'clock') {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      ctx.fillStyle = acc;
-      ctx.font = `600 16px ${font}`;
+      const clockCfg = typeof getClockCfg === 'function' ? getClockCfg() : { tz: 'auto', style: 'digital', color: '#ffffff', h24: true, showSec: false, showDate: true, showBat: true, showSteps: true };
+      const batInfo = typeof getBatteryInfo === 'function' ? getBatteryInfo() : { level: 86, charging: false };
+      const baseMs = currentSimNow != null ? currentSimNow * 1000 : Date.now();
+      const p = getClockTimePartsSim(baseMs, clockCfg);
+      const col = clockCfg.color || '#ffffff';
+      const style = clockCfg.style || 'digital';
+      const cx = S / 2, cy = S / 2;
+      ctx.save();
       ctx.textAlign = 'center';
-      ctx.fillText('ЧАСЫ', S / 2, 105);
-      ctx.fillStyle = '#fff';
-      ctx.font = `700 92px ${font}`;
-      ctx.fillText(`${hh}:${mm}`, S / 2, 255);
-      ctx.fillStyle = '#8a8c96';
-      ctx.font = `500 18px ${font}`;
-      ctx.fillText(now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'short' }), S / 2, 315);
+      if (style === 'analog') {
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+          const isHour = i % 5 === 0;
+          const isMajor = i % 15 === 0;
+          if (st.theme === 4) {
+            ctx.fillStyle = isMajor ? acc : (isHour ? col : 'rgba(255,255,255,0.22)');
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(a) * 204, cy + Math.sin(a) * 204, isMajor ? 4.2 : (isHour ? 2.6 : 1.2), 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const rIn = isMajor ? 186 : (isHour ? 194 : 204);
+            const rOut = 212;
+            ctx.strokeStyle = isMajor ? col : (isHour ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.20)');
+            ctx.lineWidth = isMajor ? 4 : (isHour ? 2.4 : 1.2);
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+            ctx.lineTo(cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut);
+            ctx.stroke();
+          }
+        }
+        if (p.tzLabel) {
+          ctx.fillStyle = acc;
+          ctx.font = `700 13px ${font}`;
+          ctx.fillText(p.tzLabel, cx, 114);
+        }
+        if (clockCfg.showDate) {
+          ctx.fillStyle = '#8a8c96';
+          ctx.font = `500 16px ${font}`;
+          ctx.fillText(p.dateStr, cx, 144);
+        }
+        if (p.ampm) {
+          ctx.fillStyle = acc;
+          ctx.font = `700 14px ${font}`;
+          ctx.fillText(p.ampm, cx, 286);
+        }
+        const batY = clockCfg.showSteps ? 316 : 330;
+        const stepsY = clockCfg.showBat ? 352 : 330;
+        if (clockCfg.showBat) drawClockBatteryPill(cx, batY, batInfo, font);
+        if (clockCfg.showSteps) drawClockStepsPill(cx, stepsY, st.steps || 0, font);
+
+        const ha = ((p.h24 % 12) + p.m / 60) / 12 * Math.PI * 2 - Math.PI / 2;
+        const ma = (p.m + p.s / 60) / 60 * Math.PI * 2 - Math.PI / 2;
+        const sa = (p.s / 60) * Math.PI * 2 - Math.PI / 2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ha) * 102, cy + Math.sin(ha) * 102); ctx.stroke();
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ma) * 150, cy + Math.sin(ma) * 150); ctx.stroke();
+        if (clockCfg.showSec) {
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(cx - Math.cos(sa) * 24, cy - Math.sin(sa) * 24); ctx.lineTo(cx + Math.cos(sa) * 170, cy + Math.sin(sa) * 170); ctx.stroke();
+        }
+        ctx.fillStyle = acc;
+        ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        if (style === 'compact') {
+          ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(cx, cy, 212, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 212, -Math.PI / 2, -Math.PI / 2 + (Math.max(0.5, p.s) / 60) * Math.PI * 2);
+          ctx.stroke();
+        }
+        if (clockCfg.showBat) drawClockBatteryPill(cx, 78, batInfo, font);
+        if (style === 'digital') {
+          ctx.fillStyle = acc;
+          ctx.font = `600 15px ${font}`;
+          ctx.fillText(p.tzLabel ? `ЧАСЫ · ${p.tzLabel}` : 'ЧАСЫ', cx, clockCfg.showBat ? 122 : 106);
+        } else if (p.tzLabel) {
+          ctx.fillStyle = acc;
+          ctx.font = `600 14px ${font}`;
+          ctx.fillText(p.tzLabel, cx, clockCfg.showBat ? 122 : 104);
+        }
+        const timeStr = clockCfg.showSec ? `${p.hh}:${p.mm}:${p.ss}` : `${p.hh}:${p.mm}`;
+        if (st.theme === 4) {
+          const pitch = clockCfg.showSec ? 7.4 : 11.4;
+          const dotR = clockCfg.showSec ? 2.65 : 4.15;
+          drawNothingDotText(ctx, timeStr, cx, cy - 6, col, acc, dotR, pitch);
+        } else {
+          const timeSize = style === 'minimal'
+            ? (clockCfg.showSec ? 68 : 96)
+            : (clockCfg.showSec ? 64 : 88);
+          const timeWeight = style === 'minimal' ? 300 : 700;
+          ctx.fillStyle = col;
+          ctx.font = `${timeWeight} ${timeSize}px ${font}`;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(timeStr, cx, cy - 6);
+          ctx.textBaseline = 'alphabetic';
+        }
+        if (p.ampm) {
+          ctx.fillStyle = acc;
+          ctx.font = `700 16px ${font}`;
+          ctx.fillText(p.ampm, cx, cy + 58);
+        }
+        if (clockCfg.showDate) {
+          ctx.fillStyle = '#8a8c96';
+          ctx.font = `500 18px ${font}`;
+          ctx.fillText(p.dateStr, cx, cy + (p.ampm ? 88 : 74));
+        }
+        if (clockCfg.showSteps) {
+          drawClockStepsPill(cx, 376, st.steps || 0, font);
+        }
+      }
+      ctx.restore();
+      if (chargeOverlayUntil > tSec) drawChargeBezelOverlay(false);
+      const brightValC = Math.max(10, Math.min(100, osCfg.bright || 80));
+      if (brightValC < 100) {
+        ctx.fillStyle = `rgba(0,0,0,${(1 - brightValC / 100) * 0.72})`;
+        ctx.fillRect(0, 0, S, S);
+      }
       return;
     }
     if (st.screen === 'care') {
@@ -1327,7 +1885,7 @@ function createJsFallbackPip() {
       ctx.font = `700 17px ${font}`;
       ctx.textAlign = 'center';
       ctx.fillText('ЗАБОТА О ПИПЕ', S / 2, 74);
-      ctx.fillStyle = careFlashUntil > tSec ? '#34c759' : (urgents.length ? '#ff6961' : '#8e8e93');
+      ctx.fillStyle = careFlashUntil > tSec ? acc : (urgents.length ? '#ff453a' : '#8e8e93');
       ctx.font = `500 13.5px ${font}`;
       ctx.fillText(statusText, S / 2, 98);
       const bars = [
@@ -1346,7 +1904,7 @@ function createJsFallbackPip() {
         ctx.textAlign = 'right';
         ctx.fillStyle = isLow ? '#ff453a' : acc;
         ctx.fillText(Math.round(val * 100) + '%', S - 86, y);
-        ctx.fillStyle = '#262830';
+        ctx.fillStyle = '#141418';
         ctx.beginPath(); ctx.roundRect(86, y + 9, S - 172, 11, 5.5); ctx.fill();
         ctx.fillStyle = isLow ? '#ff453a' : acc;
         ctx.beginPath(); ctx.roundRect(86, y + 9, Math.max(8, (S - 172) * val), 11, 5.5); ctx.fill();
@@ -1361,14 +1919,19 @@ function createJsFallbackPip() {
           ctx.scale(0.96, 0.96);
           ctx.translate(-(b.x + b.w / 2), -(b.y + b.h / 2));
         }
-        ctx.fillStyle = isPress ? '#28a346' : isHover ? '#3ed464' : '#34c759';
-        ctx.strokeStyle = '#52e677';
+        if (st.theme === 3) {
+          ctx.fillStyle = isPress ? '#28a346' : isHover ? '#3ed464' : '#34c759';
+          ctx.strokeStyle = '#52e677';
+        } else {
+          ctx.fillStyle = isPress ? '#d94814' : isHover ? '#ff7440' : '#ff5a1f';
+          ctx.strokeStyle = '#ff8c5a';
+        }
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.roundRect(b.x, b.y, b.w, b.h, 24);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#0d140f';
+        ctx.fillStyle = '#09090a';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = `700 16px ${font}`;
@@ -1459,9 +2022,9 @@ function createJsFallbackPip() {
     }
     if (st.screen !== 'pip') {
       const meta = MENU_ITEMS.find(x => x.id === st.screen) || GAME_ITEMS.find(x => x.id === st.screen);
-      if (st.screen !== 'dino' && st.screen !== 'qr_view' && st.screen !== 'ball' && st.screen !== 'eight' && st.screen !== 'xo' && st.screen !== 'coin' && st.screen !== 'dice') {
+      if (st.screen !== 'dino' && st.screen !== 'qr_view' && st.screen !== 'ball' && st.screen !== 'eight' && st.screen !== 'xo' && st.screen !== 'coin' && st.screen !== 'dice' && st.screen !== 'timer' && st.screen !== 'settings') {
         ctx.textAlign = 'center';
-        ctx.fillStyle = meta ? meta.badge : acc;
+        ctx.fillStyle = acc;
         ctx.font = `600 15px ${font}`;
         ctx.fillText(meta ? meta.label.toUpperCase() : st.screen.toUpperCase(), S / 2, 118);
       }
@@ -1484,31 +2047,33 @@ function createJsFallbackPip() {
         for (const b of getStopwatchButtons()) {
           const isHover = hoveredBtn && hoveredBtn.id === b.id;
           const isPress = swPressedBtn === b.id;
-          let fill = '#1e1e21', border = 'rgba(255,255,255,0.10)', ink = '#f2f2f5';
+          let fill = '#000000', border = 'rgba(255, 90, 31, 0.28)', ink = '#f2f2f5';
           if (b.id === 'start') {
             if (swRunning) {
-              fill = '#1b3824'; border = '#34c759'; ink = '#6ef28f';
+              fill = st.theme === 3 ? '#1b3824' : '#261006'; border = acc; ink = st.theme === 3 ? '#6ef28f' : '#ff8c5a';
             } else {
-              fill = isPress ? '#28a346' : isHover ? '#3ed464' : '#34c759';
-              border = '#4be070'; ink = '#0d140f';
+              fill = st.theme === 3
+                ? (isPress ? '#28a346' : isHover ? '#3ed464' : '#34c759')
+                : (isPress ? '#d94814' : isHover ? '#ff7440' : '#ff5a1f');
+              border = st.theme === 3 ? '#4be070' : '#ff8c5a'; ink = '#09090a';
             }
           } else if (b.id === 'pause') {
             if (pausedWithTime) {
-              fill = '#3b2b14'; border = '#ff9f0a'; ink = '#ffc04d';
+              fill = '#2a1308'; border = acc; ink = '#ff8c5a';
             } else if (swRunning) {
-              fill = isPress ? '#2f2f35' : isHover ? '#2b2b30' : '#242429';
-              border = 'rgba(255,159,10,0.55)'; ink = '#ffb340';
+              fill = isPress ? '#1f1009' : isHover ? '#160b06' : '#0a0705';
+              border = acc; ink = acc;
             } else {
-              fill = isPress ? '#252529' : isHover ? '#222226' : '#1b1b1e';
-              border = 'rgba(255,255,255,0.06)'; ink = '#6e6e75';
+              fill = isPress ? '#141418' : isHover ? '#0d0d10' : '#000000';
+              border = 'rgba(255, 90, 31, 0.22)'; ink = '#6e6e75';
             }
           } else if (b.id === 'reset') {
             if (el > 0 || swRunning) {
-              fill = isPress ? '#332224' : isHover ? '#2a2224' : '#221d1f';
-              border = 'rgba(255,69,58,0.45)'; ink = '#ff6961';
+              fill = isPress ? '#2a120d' : isHover ? '#1d0d0a' : '#0f0806';
+              border = 'rgba(255, 69, 58, 0.55)'; ink = '#ff6961';
             } else {
-              fill = isPress ? '#252529' : isHover ? '#222226' : '#1b1b1e';
-              border = 'rgba(255,255,255,0.06)'; ink = '#6e6e75';
+              fill = isPress ? '#141418' : isHover ? '#0d0d10' : '#000000';
+              border = 'rgba(255, 90, 31, 0.22)'; ink = '#6e6e75';
             }
           }
           ctx.save();
@@ -1533,12 +2098,122 @@ function createJsFallbackPip() {
         }
         ctx.textBaseline = 'alphabetic';
       } else if (st.screen === 'timer') {
-        const secs = Math.floor(tSec) % 3600;
-        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
-        const ss = String(secs % 60).padStart(2, '0');
-        ctx.fillStyle = '#f2f2f5';
-        ctx.font = `700 72px ${font}`;
-        ctx.fillText(`${mm}:${ss}`, S / 2, 245);
+        const rem = getTimerCurrentRem();
+        const showSecs = timerRunning ? Math.ceil(rem) : Math.round(rem);
+        const mm = String(Math.floor(showSecs / 60)).padStart(2, '0');
+        const ss = String(showSecs % 60).padStart(2, '0');
+        const cx = S / 2, cy = S / 2;
+
+        ctx.strokeStyle = st.theme === 3 ? 'rgba(52, 199, 89, 0.16)' : 'rgba(255, 90, 31, 0.16)';
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(cx, cy, 212, 0, Math.PI * 2); ctx.stroke();
+
+        const frac = timerPresetSec > 0 ? Math.max(0, Math.min(1, rem / timerPresetSec)) : 0;
+        if (timerDone) {
+          const pulse = 0.55 + 0.45 * Math.sin(tSec * 9);
+          ctx.strokeStyle = pulse > 0.65 ? '#ff453a' : acc;
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(cx, cy, 212, 0, Math.PI * 2); ctx.stroke();
+        } else if (frac > 0.002) {
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 212, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = timerDone ? '#ff453a' : acc;
+        ctx.font = `700 15px ${font}`;
+        ctx.fillText('ТАЙМЕР', cx, 84);
+
+        if (timerDone) {
+          ctx.fillStyle = '#ff6961';
+          ctx.font = `600 15px ${font}`;
+          ctx.fillText('Время вышло!', cx, 130);
+        } else if (timerRunning) {
+          ctx.fillStyle = '#8e8e93';
+          ctx.font = `500 14px ${font}`;
+          ctx.fillText('Обратный отсчёт', cx, 130);
+        } else if (Math.abs(rem - timerPresetSec) > 0.4 && rem > 0) {
+          ctx.fillStyle = acc;
+          ctx.font = `500 14px ${font}`;
+          ctx.fillText('Пауза', cx, 154);
+        }
+
+        ctx.fillStyle = timerDone && Math.sin(tSec * 9) > 0 ? '#ff6961' : '#f2f2f5';
+        ctx.font = `700 70px ${font}`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${mm}:${ss}`, cx, 200);
+        ctx.textBaseline = 'alphabetic';
+
+        const hoveredT = menuHover.active ? hitTimerControl(menuHover.x, menuHover.y) : null;
+        for (const c of getTimerControls()) {
+          const isH = hoveredT && hoveredT.id === c.id;
+          const isP = timerPressedBtn === c.id;
+          ctx.save();
+          if (isP) {
+            ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+            ctx.scale(0.95, 0.95);
+            ctx.translate(-(c.x + c.w / 2), -(c.y + c.h / 2));
+          }
+          if (c.kind === 'preset') {
+            const isSel = Math.round(timerPresetSec) === c.sec && Math.round(rem) === c.sec;
+            ctx.fillStyle = isSel ? acc : (isH ? '#160b06' : '#000000');
+            ctx.strokeStyle = isSel || isH ? acc : (st.theme === 3 ? 'rgba(52, 199, 89, 0.28)' : 'rgba(255, 90, 31, 0.30)');
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, c.r); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = isSel ? '#09090a' : '#efede8';
+            ctx.font = `600 13.5px ${font}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(c.label, c.x + c.w / 2, c.y + c.h / 2 + 0.5);
+          } else if (c.kind === 'adj') {
+            ctx.fillStyle = isP ? '#1e0f09' : isH ? '#120a07' : '#000000';
+            ctx.strokeStyle = isH ? acc : (st.theme === 3 ? 'rgba(52, 199, 89, 0.35)' : 'rgba(255, 90, 31, 0.38)');
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, c.r); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = acc;
+            ctx.font = `700 26px ${font}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(c.label, c.x + c.w / 2, c.y + c.h / 2 + 1);
+          } else {
+            let fill = '#000000', border = 'rgba(255, 90, 31, 0.28)', ink = '#efede8';
+            if (c.id === 'start' || c.id === 'restart') {
+              fill = st.theme === 3
+                ? (isP ? '#28a346' : isH ? '#3ed464' : '#34c759')
+                : (isP ? '#d94814' : isH ? '#ff7440' : '#ff5a1f');
+              border = st.theme === 3 ? '#4be070' : '#ff8c5a';
+              ink = '#09090a';
+            } else if (c.id === 'pause') {
+              fill = isP ? '#1f1009' : isH ? '#160b06' : '#0a0705';
+              border = acc;
+              ink = acc;
+            } else if (c.id === 'stop') {
+              fill = isP ? '#4a1410' : isH ? '#36100d' : '#260b09';
+              border = '#ff453a';
+              ink = '#ff6961';
+            } else if (c.id === 'reset') {
+              const hasDiff = timerRunning || Math.abs(rem - timerPresetSec) > 0.2;
+              fill = isP ? '#141418' : isH ? '#0d0d10' : '#000000';
+              border = hasDiff ? acc : 'rgba(255, 90, 31, 0.24)';
+              ink = hasDiff ? '#f2f2f5' : '#6e6e75';
+            }
+            ctx.fillStyle = fill;
+            ctx.strokeStyle = border;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, c.r); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = ink;
+            ctx.font = `600 16px ${font}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(c.label, c.x + c.w / 2, c.y + c.h / 2 + 1);
+          }
+          ctx.restore();
+        }
+        ctx.textBaseline = 'alphabetic';
       } else if (st.screen === 'noise') {
         const db = Math.round(38 + Math.abs(Math.sin(tSec * 2.1)) * 22);
         ctx.fillStyle = '#f2f2f5';
@@ -1548,11 +2223,11 @@ function createJsFallbackPip() {
         const GY = 304;
         ctx.save();
         ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); ctx.clip();
-        ctx.fillStyle = '#090a0d';
+        ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, S, S);
         // Clouds
         const drawCloud = (cx0, cy0) => {
-          ctx.fillStyle = '#262830';
+          ctx.fillStyle = '#1a1b20';
           ctx.fillRect(cx0, cy0 + 6, 36, 8);
           ctx.fillRect(cx0 + 8, cy0, 18, 6);
           ctx.fillRect(cx0 + 18, cy0 + 2, 12, 5);
@@ -1567,7 +2242,7 @@ function createJsFallbackPip() {
         const scStr = String(dino.score).padStart(5, '0');
         ctx.fillText(`HI ${hiStr}   ${scStr}`, S / 2, 82);
         if (gameBonusUntil > tSec) {
-          ctx.fillStyle = '#34c759';
+          ctx.fillStyle = acc;
           ctx.font = `600 13px ${font}`;
           ctx.fillText('+10% ВЕСЕЛЬЯ!', S / 2, 108);
         }
@@ -1586,7 +2261,7 @@ function createJsFallbackPip() {
         for (const o of dino.obs) {
           if (o.kind === 'ptero') {
             const x = Math.round(o.x), y = Math.round(o.y);
-            ctx.fillStyle = '#a1e8af';
+            ctx.fillStyle = st.theme === 3 ? '#a1e8af' : '#ff8c5a';
             ctx.fillRect(x, y + 8, 28, 7);
             ctx.fillRect(x - 6, y + 6, 8, 5);
             ctx.fillRect(x + 26, y + 10, 6, 3);
@@ -1595,7 +2270,7 @@ function createJsFallbackPip() {
           } else {
             const drawCactus = (cx0, cw, ch) => {
               const x = Math.round(cx0), y = GY - ch;
-              ctx.fillStyle = '#74ce95';
+              ctx.fillStyle = acc;
               ctx.fillRect(x + Math.floor(cw / 2) - 4, y, 8, ch);
               ctx.fillRect(x + Math.floor(cw / 2) - 2, y - 3, 4, 3);
               ctx.fillRect(x, y + 8, 5, Math.max(8, Math.floor(ch * 0.4)));
@@ -1654,8 +2329,8 @@ function createJsFallbackPip() {
           ctx.fillStyle = '#f2f2f5';
           ctx.font = '700 22px "JetBrains Mono", "Courier New", monospace';
           ctx.fillText('GAME OVER', S / 2, 168);
-          ctx.fillStyle = '#25262d';
-          ctx.strokeStyle = '#74ce95';
+          ctx.fillStyle = '#141418';
+          ctx.strokeStyle = acc;
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(S / 2, 206, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.strokeStyle = '#f2f2f5'; ctx.lineWidth = 2.5;
@@ -1671,11 +2346,11 @@ function createJsFallbackPip() {
         const chips = getXoModeChips();
         for (const ch of chips) {
           const active = xoSt.mode === ch.id;
-          ctx.fillStyle = active ? '#A7E860' : '#1b1d24';
-          ctx.strokeStyle = active ? '#bef27e' : 'rgba(255,255,255,0.12)';
+          ctx.fillStyle = active ? acc : '#000000';
+          ctx.strokeStyle = active ? acc : 'rgba(255, 90, 31, 0.28)';
           ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.roundRect(ch.x, ch.y, ch.w, ch.h, 16); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = active ? '#10140c' : '#9ca3af';
+          ctx.fillStyle = active ? '#09090a' : '#9ca3af';
           ctx.font = `600 13.5px ${font}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -1695,11 +2370,11 @@ function createJsFallbackPip() {
           ctx.save();
           if (fading) ctx.globalAlpha = 0.35;
           if (v === 1) {
-            ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.strokeStyle = acc; ctx.lineWidth = 5; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(cx0 - 16, cy0 - 16); ctx.lineTo(cx0 + 16, cy0 + 16);
             ctx.moveTo(cx0 + 16, cy0 - 16); ctx.lineTo(cx0 - 16, cy0 + 16); ctx.stroke();
           } else {
-            ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 5;
+            ctx.strokeStyle = '#f2f2f5'; ctx.lineWidth = 5;
             ctx.beginPath(); ctx.arc(cx0, cy0, 17, 0, Math.PI * 2); ctx.stroke();
           }
           ctx.restore();
@@ -1708,11 +2383,11 @@ function createJsFallbackPip() {
           const a = xoSt.line[0], b = xoSt.line[2];
           const ax = g0x + (a % 3) * cell + cell / 2, ay = g0y + Math.floor(a / 3) * cell + cell / 2;
           const bx = g0x + (b % 3) * cell + cell / 2, by = g0y + Math.floor(b / 3) * cell + cell / 2;
-          ctx.strokeStyle = '#34c759'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+          ctx.strokeStyle = acc; ctx.lineWidth = 4; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
         }
         ctx.textAlign = 'center';
-        ctx.fillStyle = xoSt.won >= 0 ? '#34c759' : '#e5e7eb';
+        ctx.fillStyle = xoSt.won >= 0 ? acc : '#e5e7eb';
         ctx.font = `600 15px ${font}`;
         let msg = '';
         if (xoSt.mode === 0) {
@@ -1730,30 +2405,27 @@ function createJsFallbackPip() {
       } else if (st.screen === 'ball') {
         ctx.save();
         ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); ctx.clip();
-        const bgGrad = ctx.createRadialGradient(S / 2, S / 2, 18, S / 2, S / 2, 234);
-        bgGrad.addColorStop(0, '#12131c');
-        bgGrad.addColorStop(1, '#06070b');
-        ctx.fillStyle = bgGrad;
+        ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, S, S);
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.strokeStyle = 'rgba(255, 90, 31, 0.14)';
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(S / 2, S / 2, 146, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.arc(S / 2, S / 2, 72, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#2b2e3d'; ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255, 90, 31, 0.35)'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(S / 2, S / 2, 222, 0, Math.PI * 2); ctx.stroke();
         const pulse = 0.78 + 0.22 * Math.sin(tSec * 4.5);
-        ctx.fillStyle = `rgba(52,199,89,${0.14 * pulse})`;
+        ctx.fillStyle = `rgba(255, 90, 31, ${(0.16 * pulse).toFixed(3)})`;
         ctx.beginPath(); ctx.arc(ballSt.tx, ballSt.ty, 30, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#34c759'; ctx.lineWidth = 3;
+        ctx.strokeStyle = acc; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(ballSt.tx, ballSt.ty, 22, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#34c759';
+        ctx.fillStyle = acc;
         ctx.beginPath(); ctx.arc(ballSt.tx, ballSt.ty, 5, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(0,0,0,0.42)';
         ctx.beginPath(); ctx.ellipse(ballSt.x + 3, ballSt.y + 6, 16, 13, 0, 0, Math.PI * 2); ctx.fill();
         const orbGrad = ctx.createRadialGradient(ballSt.x - 5, ballSt.y - 5, 2, ballSt.x, ballSt.y, 17);
-        orbGrad.addColorStop(0, '#efe5ff');
-        orbGrad.addColorStop(0.55, '#c3a6ff');
-        orbGrad.addColorStop(1, '#7c53d8');
+        orbGrad.addColorStop(0, '#ffe3d6');
+        orbGrad.addColorStop(0.55, '#ff5a1f');
+        orbGrad.addColorStop(1, '#a83208');
         ctx.fillStyle = orbGrad;
         ctx.beginPath(); ctx.arc(ballSt.x, ballSt.y, 17, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f2f2f5'; ctx.font = `700 17px ${font}`; ctx.textAlign = 'center';
@@ -1975,7 +2647,7 @@ function createJsFallbackPip() {
             ctx.fillRect(ox + c * cell, oy + r * cell, cell - 1, cell - 1);
           }
         }
-        ctx.fillStyle = '#34c759';
+        ctx.fillStyle = acc;
         ctx.beginPath(); ctx.arc(ox + 5.5 * cell, oy + 1.5 * cell, 8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#f2f2f5';
         ctx.beginPath(); ctx.arc(ox + mazeSt.x * cell, oy + mazeSt.y * cell, 7, 0, Math.PI * 2); ctx.fill();
@@ -1983,24 +2655,78 @@ function createJsFallbackPip() {
         ctx.fillText(`Побед: ${mazeSt.wins} (наклоняй Пип)`, S / 2, 376);
       } else if (st.screen === 'settings') {
         const hoveredS = menuHover.active ? hitOsSettingRow(menuHover.x, menuHover.y) : null;
+        const isNothingS = st.theme === 4;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); ctx.clip();
         for (const r of getOsSettingsRows()) {
+          if (r.y + r.h < 70 || r.y > S || r.alpha <= 0.02) continue;
           const isH = hoveredS && hoveredS.id === r.id;
-          ctx.fillStyle = settingsPressedId === r.id ? '#2b2b32' : isH ? '#242429' : '#1b1b1f';
-          ctx.strokeStyle = isH ? acc : 'rgba(255,255,255,0.08)';
+          const isP = settingsPressedId === r.id;
+          const sc = r.scale * (isP ? 0.97 : 1);
+          ctx.save();
+          ctx.globalAlpha = r.alpha;
+          ctx.translate(S / 2, r.cy);
+          ctx.scale(sc, sc);
+          ctx.translate(-S / 2, -r.cy);
+          ctx.fillStyle = isNothingS
+            ? (isP ? '#1a0f0a' : isH ? '#120a07' : '#050506')
+            : (isP ? '#1e0f09' : isH ? '#120a07' : '#000000');
+          ctx.strokeStyle = isH ? acc : (st.theme === 3 ? 'rgba(52, 199, 89, 0.25)' : 'rgba(255, 90, 31, 0.28)');
           ctx.lineWidth = 1.2;
+          if (isNothingS) ctx.setLineDash([2, 4]);
           ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 22); ctx.fill(); ctx.stroke();
+          if (isNothingS) ctx.setLineDash([]);
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = '#efede8';
-          ctx.font = `600 15px ${font}`;
-          ctx.fillText(r.label, r.x + 18, r.y + r.h / 2 + 1);
+          ctx.font = `600 14.5px ${font}`;
+          ctx.fillText(r.label, r.x + 16, r.y + r.h / 2 + 1, 184);
           ctx.textAlign = 'right';
           ctx.fillStyle = r.on ? acc : '#71717a';
-          ctx.font = `600 14px ${font}`;
-          ctx.fillText(r.val, r.x + r.w - 18, r.y + r.h / 2 + 1);
+          ctx.font = `600 13.5px ${font}`;
+          const valX = r.swatch ? r.x + r.w - 34 : r.x + r.w - 16;
+          ctx.fillText(r.val, valX, r.y + r.h / 2 + 1, 130);
+          if (r.swatch) {
+            ctx.fillStyle = r.swatch;
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(r.x + r.w - 20, r.y + r.h / 2, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
         }
+        const sTopMask = ctx.createLinearGradient(0, 56, 0, 108);
+        sTopMask.addColorStop(0, '#000000');
+        sTopMask.addColorStop(0.55, 'rgba(0,0,0,0.92)');
+        sTopMask.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sTopMask;
+        ctx.fillRect(0, 0, S, 108);
+
+        const sBotMask = ctx.createLinearGradient(0, S - 48, 0, S);
+        sBotMask.addColorStop(0, 'rgba(0,0,0,0)');
+        sBotMask.addColorStop(1, 'rgba(0,0,0,0.96)');
+        ctx.fillStyle = sBotMask;
+        ctx.fillRect(0, S - 48, S, 48);
+
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = acc;
+        ctx.font = `700 15px ${font}`;
+        ctx.fillText('НАСТРОЙКИ', S / 2, 74);
+
+        const maxSS = getOsSettingsMaxScroll();
+        if (maxSS > 0) {
+          const fracS = Math.max(0, Math.min(1, settingsScroll / maxSS));
+          const span = 0.56;
+          const thumb = 0.16;
+          const aStart = -span / 2 + fracS * (span - thumb);
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(S / 2, S / 2, 222, -span / 2, span / 2); ctx.stroke();
+          ctx.strokeStyle = acc;
+          ctx.beginPath(); ctx.arc(S / 2, S / 2, 222, aStart, aStart + thumb); ctx.stroke();
+        }
+        ctx.restore();
       } else if (st.screen === 'qr_view') {
         const activeLinks = (osCfg.links || []).filter(l => l && (l[0] || l[1] || l[2]));
         if (!activeLinks.length) {
@@ -2051,6 +2777,9 @@ function createJsFallbackPip() {
         ctx.font = `600 22px ${font}`;
         ctx.fillText(meta ? meta.sub : 'Открыто', S / 2, 236);
       }
+      if (chargeOverlayUntil > tSec && st.screen !== 'torch' && st.screen !== 'qr_view') {
+        drawChargeBezelOverlay(false);
+      }
       const brightVal = Math.max(10, Math.min(100, osCfg.bright || 80));
       if (brightVal < 100 && st.screen !== 'torch' && st.screen !== 'qr_view') {
         ctx.fillStyle = `rgba(0,0,0,${(1 - brightVal / 100) * 0.72})`;
@@ -2059,60 +2788,45 @@ function createJsFallbackPip() {
       return;
     }
     // Pip face screen (big expressive eyes adapted to every style)
-    const activeMood = st.reaction || st.mood;
+    const carryActive = st.auto && !st.asleep && !st.reaction && st.screen === 'pip' && tSec < carryUntil;
+    const activeMood = st.reaction || (carryActive ? 'focused' : st.mood);
     const customColor = (typeof getEyeStyle === 'function' ? getEyeStyle().color : '#ffffff') || '#ffffff';
     const customShape = (typeof getEyeStyle === 'function' ? getEyeStyle().shape : 'default') || 'default';
-    const isRetroMode = customShape === 'retro';
-    if (st.aod || st.asleep || activeMood === 'asleep') {
-      if (isRetroMode) {
-        ctx = retroCtx;
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, S, S);
-      }
-      const nowD = new Date((currentSimNow != null ? currentSimNow : Date.now() / 1000) * 1000);
-      const hh = String(nowD.getHours()).padStart(2, '0');
-      const mm = String(nowD.getMinutes()).padStart(2, '0');
-      const dateStr = nowD.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+    const isSleepState = !!(st.aod || st.asleep || activeMood === 'asleep');
+    const smooth01 = t => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+    const drawAodTextAndZzz = (clockAlpha, extraAlpha, yShift = 0) => {
+      const clockCfg = typeof getClockCfg === 'function' ? getClockCfg() : { tz: 'auto', h24: true };
+      const pAod = getClockTimePartsSim((currentSimNow != null ? currentSimNow : Date.now() / 1000) * 1000, clockCfg);
+      const timeLabel = pAod.ampm ? `${pAod.hh}:${pAod.mm} ${pAod.ampm}` : `${pAod.hh}:${pAod.mm}`;
+      const dateStr = pAod.dateStr;
       const tapPulse = wakeTapFlashUntil > tSec ? 0.16 : 0;
       const breathY = Math.sin(tSec * 1.4) * 1.8;
       const cxA = S / 2;
       const cyA = S / 2 + 16 + breathY;
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.fillStyle = `rgba(205, 216, 234, ${(0.44 + tapPulse * 0.5).toFixed(2)})`;
-      ctx.font = `500 44px ${font}`;
-      ctx.fillText(`${hh}:${mm}`, cxA, 114);
-      ctx.fillStyle = `rgba(148, 163, 184, ${(0.34 + tapPulse * 0.4).toFixed(2)})`;
-      ctx.font = `500 13px ${font}`;
-      ctx.fillText(dateStr, cxA, 138);
-
-      // Dimmed AOD closed sleeping eyelids
-      ctx.strokeStyle = customColor !== '#ffffff' ? customColor : `rgba(186, 200, 224, ${(0.38 + tapPulse).toFixed(2)})`;
-      if (customColor !== '#ffffff') ctx.globalAlpha = 0.36 + tapPulse;
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
-      for (const side of [-1, 1]) {
-        const exA = cxA + side * 102;
-        ctx.beginPath();
-        ctx.arc(exA, cyA - 12, 50, Math.PI * 0.16, Math.PI * 0.84);
-        ctx.stroke();
+      if (clockAlpha > 0.01) {
+        ctx.fillStyle = `rgba(205, 216, 234, ${((0.44 + tapPulse * 0.5) * clockAlpha).toFixed(3)})`;
+        ctx.font = `500 ${pAod.ampm ? 36 : 44}px ${font}`;
+        ctx.fillText(timeLabel, cxA, 114 + yShift);
+        ctx.fillStyle = `rgba(148, 163, 184, ${((0.34 + tapPulse * 0.4) * clockAlpha).toFixed(3)})`;
+        ctx.font = `500 13px ${font}`;
+        ctx.fillText(dateStr, cxA, 138 + yShift);
       }
-      ctx.globalAlpha = 1;
-
-      // Subtle dim floating Zzz
-      const zChars = ['z', 'Z', 'Z'];
-      for (let i = 0; i < 3; i++) {
-        const p = (tSec * 0.34 + i * 0.33) % 1;
-        const zx = cxA + 76 + p * 40 + Math.sin(p * Math.PI * 2 + i) * 5;
-        const zy = cyA - 42 - p * 54;
-        ctx.fillStyle = `rgba(155, 170, 196, ${(Math.max(0, Math.sin(p * Math.PI)) * 0.30).toFixed(3)})`;
-        ctx.font = `600 ${Math.round(18 + p * 14)}px ${font}`;
-        ctx.fillText(zChars[i], zx, zy);
+      if (extraAlpha > 0.01) {
+        const zChars = ['z', 'Z', 'Z'];
+        for (let i = 0; i < 3; i++) {
+          const p = (tSec * 0.34 + i * 0.33) % 1;
+          const zx = cxA + 76 + p * 40 + Math.sin(p * Math.PI * 2 + i) * 5;
+          const zy = cyA - 42 - p * 54;
+          ctx.fillStyle = `rgba(155, 170, 196, ${(Math.max(0, Math.sin(p * Math.PI)) * 0.30 * extraAlpha).toFixed(3)})`;
+          ctx.font = `600 ${Math.round(18 + p * 14)}px ${font}`;
+          ctx.fillText(zChars[i], zx, zy);
+        }
+        ctx.fillStyle = `rgba(148, 163, 184, ${(0.32 * extraAlpha).toFixed(3)})`;
+        ctx.font = `600 11px ${font}`;
+        ctx.fillText('AOD · 3 тапа чтобы разбудить', cxA, S - 78 - yShift * 0.5);
       }
-
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.32)';
-      ctx.font = `600 11px ${font}`;
-      ctx.fillText('AOD · 3 тапа чтобы разбудить', cxA, S - 78);
       if (wakeTapCount > 0 && wakeTapFlashUntil > tSec) {
         for (let i = 0; i < 3; i++) {
           ctx.fillStyle = i < wakeTapCount ? 'rgba(220, 232, 248, 0.72)' : 'rgba(148, 163, 184, 0.25)';
@@ -2122,73 +2836,96 @@ function createJsFallbackPip() {
         }
       }
       ctx.restore();
-      if (isRetroMode) {
-        ctx = mainCtx;
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, S, S);
-        retroSampleCtx.clearRect(0, 0, RETRO_G, RETRO_G);
-        retroSampleCtx.imageSmoothingEnabled = true;
-        retroSampleCtx.imageSmoothingQuality = 'high';
-        retroSampleCtx.drawImage(retroCanvas, 0, 0, RETRO_G, RETRO_G);
-        const pix = retroSampleCtx.getImageData(0, 0, RETRO_G, RETRO_G).data;
-        const halfG = (RETRO_G - 1) / 2;
-        const maxR2 = (halfG + 0.3) * (halfG + 0.3);
-        const pad = (RETRO_STEP - RETRO_CELL) / 2;
-        for (let r = 0; r < RETRO_G; r++) {
-          for (let c = 0; c < RETRO_G; c++) {
-            const dx = c - halfG, dy = r - halfG;
-            if (dx * dx + dy * dy > maxR2) continue;
-            const idx = (r * RETRO_G + c) * 4;
-            const rr = pix[idx], gg = pix[idx + 1], bb = pix[idx + 2];
-            const lum = Math.max(rr, gg, bb);
-            if (lum < 26) continue;
-            const a = Math.min(0.65, (lum - 16) / 150);
-            const k = 255 / Math.max(1, lum);
-            ctx.fillStyle = `rgba(${Math.round(rr * k)},${Math.round(gg * k)},${Math.round(bb * k)},${a.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.roundRect(RETRO_OFF + c * RETRO_STEP + pad, RETRO_OFF + r * RETRO_STEP + pad, RETRO_CELL, RETRO_CELL, 2);
-            ctx.fill();
+    };
+    if (isSleepState && sleepAnim >= 0.50) {
+      const curveT = sleepAnim >= 0.999 ? 1 : smooth01((sleepAnim - 0.50) / 0.38);
+      const dimT = sleepAnim >= 0.999 ? 1 : smooth01((sleepAnim - 0.50) / 0.45);
+      const clockT = sleepAnim >= 0.999 ? 1 : smooth01((sleepAnim - 0.54) / 0.44);
+      const extraAodT = sleepAnim >= 0.999 ? 1 : smooth01((sleepAnim - 0.66) / 0.34);
+      const tapPulse = wakeTapFlashUntil > tSec ? 0.16 : 0;
+      const breathY = Math.sin(tSec * 1.4) * 1.8;
+      const cxA = S / 2;
+      const cyA = S / 2 + 16 + breathY;
+      if (!dotMatrixPass) drawAodTextAndZzz(clockT, extraAodT, 10 * (1 - clockT));
+
+      ctx.save();
+      const targetRgb = customColor !== '#ffffff'
+        ? [parseInt(customColor.slice(1, 3), 16) || 255, parseInt(customColor.slice(3, 5), 16) || 255, parseInt(customColor.slice(5, 7), 16) || 255]
+        : [186, 200, 224];
+      const startRgb = customColor !== '#ffffff'
+        ? targetRgb
+        : [Math.round(moodRgb[0]), Math.round(moodRgb[1]), Math.round(moodRgb[2])];
+      const rL = Math.round(startRgb[0] + (targetRgb[0] - startRgb[0]) * dimT);
+      const gL = Math.round(startRgb[1] + (targetRgb[1] - startRgb[1]) * dimT);
+      const bL = Math.round(startRgb[2] + (targetRgb[2] - startRgb[2]) * dimT);
+      const aBase = (customColor !== '#ffffff' ? 0.36 : 0.38) + tapPulse;
+      const aL = 0.86 + (aBase - 0.86) * dimT;
+      ctx.strokeStyle = `rgba(${rL},${gL},${bL},${aL.toFixed(3)})`;
+      ctx.lineWidth = 14 - 2 * dimT;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const spacingSleep = 104 - 2 * curveT;
+      const N_ARC = 22;
+      for (const side of [-1, 1]) {
+        const exA = cxA + side * spacingSleep;
+        if (curveT >= 0.999) {
+          ctx.beginPath();
+          ctx.arc(exA, cyA - 12, 50, Math.PI * 0.16, Math.PI * 0.84);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          for (let i = 0; i <= N_ARC; i++) {
+            const u = i / N_ARC;
+            const ang = Math.PI * 0.84 - u * Math.PI * 0.68;
+            const ax = exA + Math.cos(ang) * 50;
+            const ay = (cyA - 12) + Math.sin(ang) * 50;
+            const fx = exA + (-44 + u * 88);
+            const fy = cyA + 10;
+            const px = fx + (ax - fx) * curveT;
+            const py = fy + (ay - fy) * curveT;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
+          ctx.stroke();
         }
       }
+      ctx.restore();
       return;
     }
 
-    const blinkAmt = (!st.asleep && activeMood !== 'asleep' && blinkLeft > 0)
+    const sleepClose = isSleepState ? smooth01(sleepAnim / 0.50) : 0;
+    const sleepDrowsy = sleepClose * sleepClose;
+    const sleepCollapse = sleepClose > 0.76 ? smooth01((sleepClose - 0.76) / 0.24) : 0;
+    const blinkAmt = (!isSleepState && blinkLeft > 0)
       ? Math.max(0, Math.sin((1 - blinkLeft / Math.max(0.12, blinkDur)) * Math.PI))
       : 0;
     const blink = blinkAmt >= 0.74;
     const driftX = 0;
     const driftY = 0;
-    const tiltFactor = osCfg.eco ? 0 : 0.65;
-    const lookX = Math.max(-1, Math.min(1, eyeOffset[0] * tiltFactor * closedGazeScale + lookOffset[0] + driftX));
-    const lookY = Math.max(-1, Math.min(1, eyeOffset[1] * tiltFactor * closedGazeScale + lookOffset[1] + driftY));
+    const tiltFactor = osCfg.eco ? 0 : (tSec < lookAtUserUntil ? 0.30 : 0.65);
+    const lookRelax = 1 - sleepClose;
+    const lookX = Math.max(-1, Math.min(1, eyeOffset[0] * tiltFactor * closedGazeScale + lookOffset[0] + driftX)) * lookRelax;
+    const lookY = Math.max(-1, Math.min(1, eyeOffset[1] * tiltFactor * closedGazeScale + lookOffset[1] + driftY)) * lookRelax;
     const lookLen = Math.hypot(lookX, lookY);
     const nx = lookLen > 1 ? lookX / lookLen : lookX;
     const ny = lookLen > 1 ? lookY / lookLen : lookY;
     const breathWave = osCfg.eco ? 0 : Math.sin(tSec * 1.45);
     const breathSway = osCfg.eco ? 0 : Math.sin(tSec * 0.72 + 0.8);
-    const emoDx = breathSway * 2.6;
-    const emoDy = breathWave * 4.2 + (-Math.abs(Math.sin(tSec * 2.8)) * 5.2 * emoBuoy) + emoHeavyY;
-    const cx = S / 2 + nx * (isRetroMode ? 96 : 116) + emoDx, cy = S / 2 + ny * (isRetroMode ? 98 : 118) + emoDy;
+    const emoDx = breathSway * 2.6 * lookRelax;
+    const emoDy = breathWave * (4.2 * (1 - sleepClose * 0.57)) + (-Math.abs(Math.sin(tSec * 2.8)) * 5.2 * emoBuoy * lookRelax) + emoHeavyY * lookRelax + 26 * sleepClose;
+    const cx = S / 2 + nx * 116 + emoDx, cy = S / 2 + ny * 118 + emoDy;
     const moodColor = `rgb(${Math.round(moodRgb[0])},${Math.round(moodRgb[1])},${Math.round(moodRgb[2])})`;
     const color = customColor !== '#ffffff' ? customColor : moodColor;
-    if (isRetroMode) {
-      ctx = retroCtx;
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, S, S);
-    }
     ctx.fillStyle = color;
     ctx.strokeStyle = color;
 
     function getEmotionProfile(m, isRight) {
       const ea = eyeAnim[isRight ? 1 : 0];
       const inFirstHalf = ea.morph < 0.45;
-      const effMood = inFirstHalf ? ea.prevMood : m;
+      const effMood = isSleepState ? preSleepMood : (inFirstHalf ? ea.prevMood : m);
       const base = getEmotionBaseProfile(effMood, isRight);
-      const dispKind = inFirstHalf ? ea.prevKind : ea.kind;
+      const dispKind = isSleepState ? base.kind : (inFirstHalf ? ea.prevKind : ea.kind);
       let morphSy = 1, morphSx = 1;
-      if (ea.morph < 1) {
+      if (!isSleepState && ea.morph < 1) {
         if (inFirstHalf) {
           const u = ea.morph / 0.45;
           const easeIn = u * u;
@@ -2204,26 +2941,28 @@ function createJsFallbackPip() {
       const gxMorph = 1 + lookY * 0.06 - Math.abs(lookX) * 0.04;
       const gyMorph = 1 - lookY * 0.09 + Math.abs(lookX) * 0.05;
       const applyGazeMorph = dispKind === 'normal' || dispKind === 'd_shape' || dispKind === 'sparkle_eye';
+      const drowsySy = 1 - sleepDrowsy * 0.60 - sleepCollapse * 0.25;
+      const drowsySx = 1 - sleepClose * 0.06;
       return {
         kind: dispKind,
-        lidTop: ea.lidTop,
-        lidBottom: ea.lidBottom,
-        lidTilt: ea.lidTilt,
+        lidTop: Math.max(ea.lidTop, sleepDrowsy * 0.72),
+        lidBottom: Math.max(ea.lidBottom, sleepDrowsy * 0.22),
+        lidTilt: ea.lidTilt * (1 - sleepClose * 0.85),
         tear: base.tear,
-        cryStream: base.cryStream,
-        blush: ea.blush > 0.02,
-        blushAlpha: ea.blush,
-        bags: ea.bags > 0.02,
-        bagsAlpha: ea.bags,
-        sx: ea.sx * (applyGazeMorph ? gxMorph : 1) * morphSx,
-        sy: ea.sy * (applyGazeMorph ? gyMorph : 1) * morphSy,
-        morphSy,
-        morphSx,
+        cryStream: base.cryStream && sleepClose < 0.5,
+        blush: ea.blush * lookRelax > 0.02,
+        blushAlpha: ea.blush * lookRelax,
+        bags: ea.bags * lookRelax > 0.02,
+        bagsAlpha: ea.bags * lookRelax,
+        sx: ea.sx * (applyGazeMorph ? gxMorph : 1) * morphSx * drowsySx,
+        sy: ea.sy * (applyGazeMorph ? gyMorph : 1) * morphSy * drowsySy,
+        morphSy: morphSy * drowsySy,
+        morphSx: morphSx * drowsySx,
         pupilScale: base.pupilScale,
-        gazeX: ea.gazeX,
-        gazeY: ea.gazeY,
+        gazeX: ea.gazeX * lookRelax,
+        gazeY: ea.gazeY * lookRelax,
         closedEyes: base.closedEyes,
-        extra: base.extra
+        extra: sleepClose < 0.65 ? base.extra : 'none'
       };
     }
 
@@ -2495,7 +3234,7 @@ function createJsFallbackPip() {
         strokePts(sub([ex + 34, ey - 34], [ex - 34, ey + 34]), ptMorph, 17, 'round', 'round');
         return;
       }
-      if (prof.kind === 'arcs_up' || customShape === 'arcs') {
+      if (prof.kind === 'arcs_up') {
         drawBlush(ex, ey, isRight, prof, pt, 34);
         ctx.strokeStyle = color;
         strokePts(sampleArcPts(ex, ey + 24, 44, Math.PI * 1.12, Math.PI * 1.88, 22), ptMorph, 15);
@@ -2515,7 +3254,7 @@ function createJsFallbackPip() {
         drawDecorations(ex, ey, isRight, prof, pt, 48);
         return;
       }
-      if (customShape === 'hearts' || prof.kind === 'hearts') {
+      if (prof.kind === 'hearts') {
         drawBlush(ex, ey, isRight, prof, pt, 52 * prof.sx);
         ctx.fillStyle = color;
         fillPts(sampleHeartPts(ex, ey + 4, 1.52 * prof.sx), ptMorph);
@@ -2651,9 +3390,14 @@ function createJsFallbackPip() {
       const pupilBreath = osCfg.eco ? 1 : (1 + Math.sin(tSec * 1.2 + (isRight ? 0.3 : 0)) * 0.025);
       const effPupil = Math.max(0.50, Math.min(1.40, pupilLive[isRight ? 1 : 0] * pupilBreath));
       const dilateRound = effPupil > 1 ? 1 + (effPupil - 1) * 0.22 : 1 - (1 - effPupil) * 0.16;
-      const pX = ex + lookX * 11 + prof.gazeX * 19;
+      const camPt = camLookTarget();
       const pBaseY = prof.kind === 'd_shape' ? ey - ry * 0.12 : ey;
-      const pY = pBaseY + lookY * 9 + prof.gazeY * 16;
+      const pWorldX = ex + lookX * 11;
+      const pWorldY = pBaseY + lookY * 9;
+      const pCenterX = ex - lookX * 22 + camPt[0] * 14;
+      const pCenterY = pBaseY - lookY * 15 + camPt[1] * 10;
+      const pX = pWorldX + (pCenterX - pWorldX) * pupilCenterMix + prof.gazeX * 19;
+      const pY = pWorldY + (pCenterY - pWorldY) * pupilCenterMix + prof.gazeY * 16;
       const pRx = Math.min(rx * 0.84, (customShape === 'cat' ? 14 : 24) * effPupil * dilateRound);
       const pRy = Math.min(ry * 0.88, (customShape === 'cat' ? Math.min(ry * 0.84, 44) : 35) * effPupil);
       const pPts = [];
@@ -2670,17 +3414,17 @@ function createJsFallbackPip() {
 
     const drawProjectedEye = (ex, isRight) => {
       const towardEdge = isRight ? lookX : -lookX;
-      const EYE_SCALE = isRetroMode ? 1.42 : 1.54;
+      const EYE_SCALE = 1.54;
       const vStretchX = 1 - breathWave * 0.011;
       const vStretchY = 1 + breathWave * 0.019;
-      const scaleX = (towardEdge >= 0 ? (1 - towardEdge * 0.22) : (1 - towardEdge * 0.12)) * EYE_SCALE * vStretchX;
-      const scaleY = (towardEdge >= 0 ? (1 - towardEdge * 0.14) : (1 - towardEdge * 0.12)) * EYE_SCALE * vStretchY;
-      const turnTilt = isRetroMode ? 0 : (lookX * lookY * 0.16 + lookX * (isRight ? -0.07 : 0.07));
-      const eyArc = isRetroMode ? 0 : (isRight ? -lookX : lookX) * lookY * 7;
+      const scaleX = (towardEdge >= 0 ? (1 - towardEdge * 0.25) : (1 - towardEdge * 0.13)) * EYE_SCALE * vStretchX;
+      const scaleY = (towardEdge >= 0 ? (1 - towardEdge * 0.15) : (1 - towardEdge * 0.12)) * EYE_SCALE * vStretchY;
+      const turnTilt = lookX * lookY * 0.18 + lookX * (isRight ? -0.09 : 0.09);
+      const eyArc = (isRight ? -lookX : lookX) * lookY * 8;
       const cosR = Math.cos(turnTilt), sinR = Math.sin(turnTilt);
-      const skewY = isRetroMode ? 0 : lookX * 0.06 * (isRight ? -1 : 1);
-      const skewX = isRetroMode ? 0 : lookX * lookY * 0.05;
-      const hr = isRetroMode ? 0 : headRoll;
+      const skewY = lookX * 0.075 * (isRight ? -1 : 1);
+      const skewX = lookX * lookY * 0.06;
+      const hr = headRoll;
       const cosH = Math.cos(hr), sinH = Math.sin(hr);
       const projectPt = (px, py) => {
         const dx = px - ex, dy = py - cy;
@@ -2692,11 +3436,11 @@ function createJsFallbackPip() {
         const hx = rxLocal - cx, hy = ryLocal - cy;
         const wx = cx + (hx * cosH - hy * sinH);
         const wy = cy + (hx * sinH + hy * cosH);
-        return isRetroMode ? warpToBezel(wx, wy, 155, 224) : warpToBezel(wx, wy);
+        return warpToBezel(wx, wy);
       };
       drawEye(ex, isRight, projectPt);
     };
-    const eyeSpacing = isRetroMode ? (108 * (1 - 0.06 * Math.abs(lookX))) : (104 * (1 - 0.11 * Math.abs(lookX)));
+    const eyeSpacing = 104 * (1 - 0.13 * Math.abs(lookX));
     drawProjectedEye(cx - eyeSpacing, false);
     drawProjectedEye(cx + eyeSpacing, true);
 
@@ -2805,51 +3549,75 @@ function createJsFallbackPip() {
         ctx.lineTo(cx + dxR + i * 16 - 5, cy + dyR - 74);
         ctx.stroke();
       }
-    }
-    if (isRetroMode) {
-      ctx = mainCtx;
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, S, S);
-      retroSampleCtx.clearRect(0, 0, RETRO_G, RETRO_G);
-      retroSampleCtx.imageSmoothingEnabled = true;
-      retroSampleCtx.imageSmoothingQuality = 'high';
-      retroSampleCtx.drawImage(retroCanvas, 0, 0, RETRO_G, RETRO_G);
-      const pix = retroSampleCtx.getImageData(0, 0, RETRO_G, RETRO_G).data;
-      const halfG = (RETRO_G - 1) / 2;
-      const maxR2 = (halfG + 0.3) * (halfG + 0.3);
-      const pad = (RETRO_STEP - RETRO_CELL) / 2;
-      for (let r = 0; r < RETRO_G; r++) {
-        for (let c = 0; c < RETRO_G; c++) {
-          const dx = c - halfG, dy = r - halfG;
-          if (dx * dx + dy * dy > maxR2) continue;
-          const idx = (r * RETRO_G + c) * 4;
-          const rr = pix[idx], gg = pix[idx + 1], bb = pix[idx + 2];
-          const lum = Math.max(rr, gg, bb);
-          if (lum < 38) continue;
-          const a = Math.min(1, (lum - 20) / 135);
-          const k = 255 / Math.max(1, lum);
-          ctx.fillStyle = `rgba(${Math.round(rr * k)},${Math.round(gg * k)},${Math.round(bb * k)},${a.toFixed(3)})`;
+    } else if (extraType === 'charging_sparks') {
+      for (let i = 0; i < 4; i++) {
+        const p = (tSec * 0.78 + i * 0.25) % 1;
+        const side = i % 2 === 0 ? -1 : 1;
+        const bx0 = cx + side * (78 + Math.sin(p * Math.PI * 2 + i) * 18);
+        const by0 = cy + 36 - p * 162;
+        const [bx, by] = extraWarp(bx0, by0);
+        const a = Math.sin(p * Math.PI);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, a * 0.95));
+        if (i % 2 === 0) {
+          ctx.fillStyle = '#ffd60a';
           ctx.beginPath();
-          ctx.roundRect(RETRO_OFF + c * RETRO_STEP + pad, RETRO_OFF + r * RETRO_STEP + pad, RETRO_CELL, RETRO_CELL, 2);
+          ctx.moveTo(bx + 3, by - 14);
+          ctx.lineTo(bx - 7, by + 2);
+          ctx.lineTo(bx + 1, by + 2);
+          ctx.lineTo(bx - 3, by + 15);
+          ctx.lineTo(bx + 8, by - 2);
+          ctx.lineTo(bx, by - 2);
+          ctx.closePath();
           ctx.fill();
+        } else {
+          ctx.fillStyle = '#ff5a1f';
+          fillPts(sampleHeartPts(bx, by, 0.24 + a * 0.08), (x, y) => [x, y]);
         }
+        ctx.restore();
+      }
+      const spS = 0.85 + 0.25 * Math.sin(tSec * 7.5);
+      const [sxC, syC] = extraWarp(cx, cy - 118);
+      ctx.fillStyle = '#ff5a1f';
+      draw4Spark(sxC, syC, 12 * spS, 17 * spS, 0.24, extraWarp);
+    }
+    if (cozyHeartUntil > tSec && !isSleepState && !st.reaction && st.screen === 'pip') {
+      const uH = Math.max(0, Math.min(1, 1 - (cozyHeartUntil - tSec) / 2.4));
+      for (let i = 0; i < 2; i++) {
+        const localP = Math.max(0, Math.min(1, (uH - i * 0.22) / 0.78));
+        if (localP <= 0 || localP >= 1) continue;
+        const hx0 = cx + (i === 0 ? -42 : 44) + Math.sin(localP * Math.PI * 2 + i) * 7;
+        const hy0 = cy - 92 - localP * 54;
+        const [hx, hy] = extraWarp(hx0, hy0);
+        const hSize = 0.24 + Math.sin(localP * Math.PI) * 0.10;
+        ctx.save();
+        ctx.globalAlpha = Math.sin(localP * Math.PI) * 0.85;
+        ctx.fillStyle = '#ff6b98';
+        fillPts(sampleHeartPts(hx, hy, hSize), (a, b) => [a, b]);
+        ctx.restore();
       }
     }
-    if (notifyBannerUntil > tSec && notifyBannerText) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(20, 22, 28, 0.94)';
-      ctx.strokeStyle = acc;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(76, 44, S - 152, 42, 21); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f2f2f5';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = `600 13px ${font}`;
-      ctx.fillText(notifyBannerText, S / 2, 65, S - 180);
-      ctx.restore();
+    if (chargeOverlayUntil > tSec) drawChargeBezelOverlay(!dotMatrixPass, true);
+    if (!dotMatrixPass) {
+      if (wakeAodAlpha > 0.01 && !isSleepState) {
+        drawAodTextAndZzz(wakeAodAlpha * 0.65, wakeAodAlpha * 0.4, 0);
+      }
+      if (notifyBannerUntil > tSec && notifyBannerText) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(20, 22, 28, 0.94)';
+        ctx.strokeStyle = acc;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(76, 44, S - 152, 42, 21); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f2f2f5';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `600 13px ${font}`;
+        ctx.fillText(notifyBannerText, S / 2, 65, S - 180);
+        ctx.restore();
+      }
     }
     const brightFace = Math.max(10, Math.min(100, osCfg.bright || 80));
-    if (brightFace < 100 && !st.asleep) {
+    if (brightFace < 100 && !isSleepState) {
       ctx.fillStyle = `rgba(0,0,0,${(1 - brightFace / 100) * 0.72})`;
       ctx.fillRect(0, 0, S, S);
     }
@@ -2872,6 +3640,7 @@ function createJsFallbackPip() {
         if (typeof d.love === 'number') st.love = Math.max(0, Math.min(1, d.love));
         if (typeof d.walk === 'number') st.walk = Math.max(0, Math.min(1, d.walk));
         if (typeof d.dayMood === 'number') st.dayMood = d.dayMood;
+        if (typeof d.steps === 'number' && Number.isFinite(d.steps)) st.steps = Math.max(0, Math.round(d.steps));
         if (typeof d.last === 'number') lastSimTime = d.last;
         return 1;
       } catch {
@@ -2881,7 +3650,7 @@ function createJsFallbackPip() {
     _sim_pet_save: () => {
       const json = JSON.stringify({
         food: st.food, energy: st.energy, fun: st.fun, love: st.love,
-        walk: st.walk, dayMood: st.dayMood, last: lastSimTime
+        walk: st.walk, dayMood: st.dayMood, steps: st.steps, last: lastSimTime
       });
       const enc = new TextEncoder().encode(json);
       M.HEAPU8.set(enc.slice(0, 512), 0);
@@ -2945,7 +3714,8 @@ function createJsFallbackPip() {
       if (id === 0) {
         if (st.screen === 'pip') {
           st.screen = 'menu';
-          menuScrollTarget = Math.min(getListMaxScroll('menu'), menuScrollTarget);
+          const [minS, maxS] = getListScrollBounds('menu');
+          menuScrollTarget = Math.max(minS, Math.min(maxS, menuScrollTarget));
         } else if (isListScreen(st.screen)) {
           const idx = st.screen === 'games' ? gamesIdx : st.screen === 'qr' ? qrIdx : menuIdx;
           const item = items[idx % items.length];
@@ -2965,8 +3735,9 @@ function createJsFallbackPip() {
         if (isListScreen(st.screen)) {
           const curIdx = st.screen === 'games' ? gamesIdx : st.screen === 'qr' ? qrIdx : menuIdx;
           const nextIdx = (curIdx + 1) % items.length;
-          const cardCy = 54 + nextIdx * 96 + 42;
-          const nextTarget = Math.max(0, Math.min(getListMaxScroll(st.screen), cardCy - S / 2));
+          const cardCy = 101 + nextIdx * 90 + 42;
+          const [minS, maxS] = getListScrollBounds(st.screen);
+          const nextTarget = Math.max(minS, Math.min(maxS, cardCy - S / 2));
           if (st.screen === 'games') { gamesIdx = nextIdx; gamesScrollTarget = nextTarget; }
           else if (st.screen === 'qr') { qrIdx = nextIdx; qrScrollTarget = nextTarget; }
           else { menuIdx = nextIdx; menuScrollTarget = nextTarget; }
@@ -2988,17 +3759,25 @@ function createJsFallbackPip() {
       }
     },
     _sim_wheel: deltaY => {
+      if (st.screen === 'settings') {
+        settingsVel = 0;
+        settingsScrollTarget = Math.max(0, Math.min(getOsSettingsMaxScroll(), settingsScrollTarget + deltaY * 0.55));
+        return true;
+      }
       if (!isListScreen(st.screen)) return false;
-      const maxS = getListMaxScroll(st.screen);
+      const [minS, maxS] = getListScrollBounds(st.screen);
       if (st.screen === 'games') {
         gamesVel = 0;
-        gamesScrollTarget = Math.max(0, Math.min(maxS, gamesScrollTarget + deltaY * 0.55));
+        gamesScrollTarget = Math.max(minS, Math.min(maxS, gamesScrollTarget + deltaY * 0.55));
+        gamesIdx = getCenteredListIdx('games', gamesScrollTarget);
       } else if (st.screen === 'qr') {
         qrVel = 0;
-        qrScrollTarget = Math.max(0, Math.min(maxS, qrScrollTarget + deltaY * 0.55));
+        qrScrollTarget = Math.max(minS, Math.min(maxS, qrScrollTarget + deltaY * 0.55));
+        qrIdx = getCenteredListIdx('qr', qrScrollTarget);
       } else {
         menuVel = 0;
-        menuScrollTarget = Math.max(0, Math.min(maxS, menuScrollTarget + deltaY * 0.55));
+        menuScrollTarget = Math.max(minS, Math.min(maxS, menuScrollTarget + deltaY * 0.55));
+        menuIdx = getCenteredListIdx('menu', menuScrollTarget);
       }
       return true;
     },
@@ -3012,6 +3791,7 @@ function createJsFallbackPip() {
       if (down && !touchDown) {
         touchDown = true; didPet = false; touchStart = [x, y]; touchLast = [x, y];
         menuDragMoved = false; menuLastDragY = y; menuLastDragAt = tSec; menuVel = 0; gamesVel = 0; qrVel = 0;
+        settingsDragMoved = false; settingsVel = 0;
         if (isListScreen(st.screen)) {
           const r = hitListRow(x, y, st.screen);
           if (r) {
@@ -3022,6 +3802,9 @@ function createJsFallbackPip() {
         } else if (st.screen === 'stopwatch') {
           const b = hitStopwatchBtn(x, y);
           swPressedBtn = b ? b.id : null;
+        } else if (st.screen === 'timer') {
+          const c = hitTimerControl(x, y);
+          timerPressedBtn = c ? c.id : null;
         } else if (st.screen === 'care') {
           const b = hitCareBtn(x, y);
           carePressedBtn = b ? b.id : null;
@@ -3035,9 +3818,17 @@ function createJsFallbackPip() {
         } else if (st.screen === 'pip' && Math.hypot(x - touchLast[0], y - touchLast[1]) > 14) {
           didPet = true;
           tapCount = 0;
+          stillSec = 0;
+          restingCozy = false;
+          restSleepyAnnounced = false;
           postponeAutoNap();
           st.love = Math.min(1, st.love + 0.025);
-          setReact('pet', 1.5);
+          setReact('pet', 1.6, '*мурр~*');
+          if (hapticLeft < 0.12) triggerHaptic('SOFT_PURR', 0.45);
+          if (tSec >= nextPurrSoundAt) {
+            M._sim_say(6);
+            nextPurrSoundAt = tSec + 0.55;
+          }
           refreshCareMood(false);
         } else if (isListScreen(st.screen)) {
           const stepY = y - touchLast[1];
@@ -3048,10 +3839,10 @@ function createJsFallbackPip() {
             else menuPressedKey = null;
           }
           if (menuDragMoved) {
-            const maxS = getListMaxScroll(st.screen);
+            const [minS, maxS] = getListScrollBounds(st.screen);
             const curTgt = st.screen === 'games' ? gamesScrollTarget : st.screen === 'qr' ? qrScrollTarget : menuScrollTarget;
             let next = curTgt - stepY;
-            if (next < 0) next = next * 0.35;
+            if (next < minS) next = minS + (next - minS) * 0.35;
             if (next > maxS) next = maxS + (next - maxS) * 0.35;
             const dtDrag = Math.max(0.008, tSec - menuLastDragAt);
             if (st.screen === 'games') {
@@ -3067,14 +3858,33 @@ function createJsFallbackPip() {
             menuLastDragY = y;
             menuLastDragAt = tSec;
           }
+        } else if (st.screen === 'settings') {
+          const stepY = y - touchLast[1];
+          if (Math.hypot(x - touchStart[0], y - touchStart[1]) > 8) {
+            settingsDragMoved = true;
+            settingsPressedId = null;
+          }
+          if (settingsDragMoved) {
+            const maxSS = getOsSettingsMaxScroll();
+            let next = settingsScrollTarget - stepY;
+            if (next < 0) next = next * 0.35;
+            if (next > maxSS) next = maxSS + (next - maxSS) * 0.35;
+            const dtDrag = Math.max(0.008, tSec - menuLastDragAt);
+            settingsScroll = settingsScrollTarget = next;
+            settingsVel = 0.6 * settingsVel + 0.4 * (-stepY / dtDrag);
+            menuLastDragY = y;
+            menuLastDragAt = tSec;
+          }
         } else if (Math.hypot(x - touchStart[0], y - touchStart[1]) > 10) {
           swPressedBtn = null;
+          timerPressedBtn = null;
           carePressedBtn = null;
         }
         touchLast = [x, y];
       } else if (!down && touchDown) {
         touchDown = false;
         swPressedBtn = null;
+        timerPressedBtn = null;
         carePressedBtn = null;
         settingsPressedId = null;
         const dx = touchLast[0] - touchStart[0];
@@ -3089,23 +3899,33 @@ function createJsFallbackPip() {
           }
         } else if (st.screen === 'pip') {
           postponeAutoNap();
+          stillSec = 0;
+          restingCozy = false;
+          restSleepyAnnounced = false;
           if (!didPet) {
             if (st.reaction === 'angry') {
+              reactText = 'грр!';
+              reactTextUntil = tSec + 1.4;
+              triggerHaptic('DOUBLE_TAP', 0.24);
               M._sim_say(3);
             } else {
-              if (tSec - lastTapAt > 2.5) {
-                tapCount = 0;
-                tapAngryThreshold = 4 + Math.floor(Math.random() * 3);
-              }
+              if (tSec - lastTapAt > 2.5) tapCount = 0;
               tapCount += 1;
               lastTapAt = tSec;
-              if (tapCount >= tapAngryThreshold) {
+              if (tapCount >= 4) {
                 tapCount = 0;
-                tapAngryThreshold = 4 + Math.floor(Math.random() * 3);
-                setReact('angry', 6);
+                setReact('angry', 5.0, 'хватит!');
+                triggerHaptic('DOUBLE_TAP', 0.28);
                 M._sim_say(3);
+              } else if (pokeAlt % 2 === 0) {
+                pokeAlt++;
+                setReact('surprised', 0.95, '*чирик!*');
+                triggerHaptic('DOUBLE_TAP', 0.24);
+                M._sim_say(4);
               } else {
-                setReact('poke', 0.28);
+                pokeAlt++;
+                setReact('poke', 0.42, 'ой~');
+                triggerHaptic('HAPPY_CHIRP', 0.26);
                 M._sim_say(0);
               }
             }
@@ -3122,14 +3942,86 @@ function createJsFallbackPip() {
               openMenuAction(r, st.screen);
             }
           } else {
-            const maxS = getListMaxScroll(st.screen);
+            const [minS, maxS] = getListScrollBounds(st.screen);
             if (st.screen === 'games') {
-              gamesScrollTarget = Math.max(0, Math.min(maxS, gamesScroll + gamesVel * 0.22));
+              gamesScrollTarget = Math.max(minS, Math.min(maxS, gamesScroll + gamesVel * 0.22));
+              gamesIdx = getCenteredListIdx('games', gamesScrollTarget);
             } else if (st.screen === 'qr') {
-              qrScrollTarget = Math.max(0, Math.min(maxS, qrScroll + qrVel * 0.22));
+              qrScrollTarget = Math.max(minS, Math.min(maxS, qrScroll + qrVel * 0.22));
+              qrIdx = getCenteredListIdx('qr', qrScrollTarget);
             } else {
-              menuScrollTarget = Math.max(0, Math.min(maxS, menuScroll + menuVel * 0.22));
+              menuScrollTarget = Math.max(minS, Math.min(maxS, menuScroll + menuVel * 0.22));
+              menuIdx = getCenteredListIdx('menu', menuScrollTarget);
             }
+          }
+        } else if (st.screen === 'settings') {
+          if (dx > 75 && Math.abs(dy) < dx * 0.85) {
+            st.screen = 'menu';
+          } else if (!settingsDragMoved && Math.hypot(dx, dy) < 10) {
+            const r = hitOsSettingRow(touchLast[0], touchLast[1]);
+            if (r && typeof syncOsSettingFromUi === 'function') {
+              const os = getOsSettings();
+              if (r.id === 'theme') {
+                const nextT = st.theme === 1 ? 3 : st.theme === 3 ? 4 : 1;
+                st.theme = nextT;
+                syncOsSettingFromUi({ theme: nextT });
+              } else if (r.id === 'eyeShape') {
+                const shapes = EYE_SHAPES.map(x => x[0]);
+                const nextShape = shapes[(shapes.indexOf(eyeShape) + 1) % shapes.length];
+                eyeShape = nextShape;
+                store.set('keypet.eyeShape', nextShape);
+                syncEyeUi();
+                notifyParentSync({ eyeShape: nextShape });
+              } else if (r.id === 'eyeColor') {
+                const curIdx = EYE_COLORS.findIndex(c => c.toLowerCase() === String(eyeColor).toLowerCase());
+                const nextCol = EYE_COLORS[(curIdx + 1) % EYE_COLORS.length];
+                eyeColor = nextCol;
+                store.set('keypet.eyeColor', nextCol);
+                syncEyeUi();
+                notifyParentSync({ eyeColor: nextCol });
+              } else if (r.id === 'autoMood') {
+                M._sim_auto(!st.auto);
+              } else if (r.id === 'sound') {
+                const nextOn = !(st.volume > 0 && os.feats[3] !== false);
+                st.volume = nextOn ? 0.8 : 0;
+                syncOsSettingFromUi({ feats: { ...os.feats, 3: nextOn } });
+              } else if (r.id === 'bright') {
+                const steps = [20, 40, 60, 80, 100];
+                const curIdx = steps.findIndex(v => v >= (os.bright || 80));
+                const nextB = steps[(curIdx + 1) % steps.length];
+                syncOsSettingFromUi({ bright: nextB });
+              } else if (r.id === 'power') {
+                const steps = [15, 30, 60, 120, 300, 0];
+                const curIdx = steps.indexOf(os.power);
+                const nextP = steps[(curIdx + 1) % steps.length];
+                syncOsSettingFromUi({ power: nextP });
+              } else if (r.id === 'eco') {
+                st.eco = !os.eco;
+                syncOsSettingFromUi({ eco: !os.eco });
+              } else if (r.id === 'facedown') {
+                syncOsSettingFromUi({ feats: { ...os.feats, 2: os.feats[2] === false } });
+              } else if (r.id === 'shake') {
+                syncOsSettingFromUi({ feats: { ...os.feats, 0: os.feats[0] === false } });
+              } else if (r.id === 'chargeEat') {
+                syncOsSettingFromUi({ feats: { ...os.feats, 4: os.feats[4] === false } });
+              } else if (r.id === 'privacy') {
+                const nextPriv = os.privacy === 1 ? 0 : os.privacy === 0 ? 2 : 1;
+                syncOsSettingFromUi({ privacy: nextPriv });
+              } else if (r.id === 'clockStyle') {
+                const styles = ['digital', 'compact', 'analog', 'minimal'];
+                const nextStyle = styles[(styles.indexOf(clockCfg.style) + 1) % styles.length];
+                applyClockCfgLocal({ style: nextStyle });
+                store.set('keypet.clockStyle', nextStyle);
+                notifyParentSync({ clockCfg });
+              } else if (r.id === 'clock24h') {
+                const next24 = !(clockCfg.h24 !== false);
+                applyClockCfgLocal({ h24: next24 });
+                store.set('keypet.clock24h', next24 ? '1' : '0');
+                notifyParentSync({ clockCfg });
+              }
+            }
+          } else {
+            settingsScrollTarget = Math.max(0, Math.min(getOsSettingsMaxScroll(), settingsScroll + settingsVel * 0.22));
           }
         } else {
           if ((dx > 50 && Math.abs(dy) < dx * 0.9) || (dy > 65 && Math.abs(dx) < dy * 0.9)) {
@@ -3145,6 +4037,52 @@ function createJsFallbackPip() {
                 } else if (b.id === 'reset') {
                   swRunning = false; swAcc = 0; swStartedAt = 0;
                 }
+              }
+            } else if (st.screen === 'timer') {
+              const c = hitTimerControl(touchLast[0], touchLast[1]);
+              if (c) {
+                if (c.kind === 'preset') {
+                  timerPresetSec = c.sec;
+                  timerRemSec = c.sec;
+                  timerDone = false;
+                  timerStopAlarmAt = 0;
+                  M._sim_say(0);
+                } else if (c.kind === 'adj') {
+                  const nextSec = Math.max(15, Math.min(59 * 60 + 30, Math.round(getTimerCurrentRem() / 15) * 15 + c.delta));
+                  timerPresetSec = nextSec;
+                  timerRemSec = nextSec;
+                  timerDone = false;
+                  timerStopAlarmAt = 0;
+                  M._sim_say(0);
+                } else if (c.id === 'start') {
+                  if (timerRemSec <= 0) timerRemSec = timerPresetSec;
+                  timerDone = false;
+                  timerStopAlarmAt = 0;
+                  timerRunning = true;
+                  timerEndAt = swNow() + timerRemSec;
+                  M._sim_say(0);
+                } else if (c.id === 'pause') {
+                  if (timerRunning) {
+                    timerRemSec = Math.max(0, timerEndAt - swNow());
+                    timerRunning = false;
+                  }
+                } else if (c.id === 'reset' || c.id === 'stop') {
+                  timerRunning = false;
+                  timerDone = false;
+                  timerStopAlarmAt = 0;
+                  timerRemSec = timerPresetSec;
+                } else if (c.id === 'restart') {
+                  timerDone = false;
+                  timerStopAlarmAt = 0;
+                  timerRemSec = timerPresetSec;
+                  timerRunning = true;
+                  timerEndAt = swNow() + timerPresetSec;
+                  M._sim_say(0);
+                }
+              } else if (timerDone) {
+                timerDone = false;
+                timerStopAlarmAt = 0;
+                timerRemSec = timerPresetSec;
               }
             } else if (st.screen === 'care') {
               const b = hitCareBtn(touchLast[0], touchLast[1]);
@@ -3179,30 +4117,6 @@ function createJsFallbackPip() {
               }
             } else if (st.screen === 'badge') {
               badgeLook = (badgeLook + 1) % 3;
-            } else if (st.screen === 'settings') {
-              const r = hitOsSettingRow(touchLast[0], touchLast[1]);
-              if (r && typeof syncOsSettingFromUi === 'function') {
-                const os = getOsSettings();
-                if (r.id === 'theme') {
-                  const nextT = st.theme === 1 ? 3 : 1;
-                  st.theme = nextT;
-                  syncOsSettingFromUi({ theme: nextT });
-                } else if (r.id === 'sound') {
-                  const nextOn = !(st.volume > 0 && os.feats[3] !== false);
-                  st.volume = nextOn ? 0.8 : 0;
-                  syncOsSettingFromUi({ feats: { ...os.feats, 3: nextOn } });
-                } else if (r.id === 'eco') {
-                  st.eco = !os.eco;
-                  syncOsSettingFromUi({ eco: !os.eco });
-                } else if (r.id === 'facedown') {
-                  syncOsSettingFromUi({ feats: { ...os.feats, 2: os.feats[2] === false } });
-                } else if (r.id === 'bright') {
-                  const steps = [25, 50, 80, 100];
-                  const curIdx = steps.findIndex(v => v >= (os.bright || 80));
-                  const nextB = steps[(curIdx + 1) % steps.length];
-                  syncOsSettingFromUi({ bright: nextB });
-                }
-              }
             }
           }
         }
@@ -3213,6 +4127,33 @@ function createJsFallbackPip() {
     _sim_theme: () => st.theme,
     _sim_set_theme: v => { st.theme = v; },
     _sim_set_eco: v => { st.eco = !!v; },
+    _sim_is_charging: () => st.charging ? 1 : 0,
+    _sim_charging: on => {
+      const next = !!on;
+      const was = !!st.charging;
+      st.charging = next;
+      if (typeof batteryData === 'object' && batteryData) batteryData.charging = next;
+      if (next && !was) {
+        idleBlanked = false; displayOn = true; lastActivityAt = tSec;
+        if (st.asleep) wakePip('happy');
+        postponeAutoNap();
+        st.food = Math.min(1, st.food + 0.08);
+        st.energy = Math.min(1, st.energy + 0.12);
+        st.love = Math.min(1, st.love + 0.06);
+        chargeOverlayUntil = tSec + 3.4;
+        setReact('charging', 3.4, 'заряжаюсь! ⚡');
+        M._sim_say(5);
+        triggerHaptic('HAPPY_CHIRP', 0.45);
+        lookAtUserUntil = tSec + 2.8;
+        refreshCareMood(false);
+      } else if (!next && was) {
+        chargeOverlayUntil = 0;
+        if (st.reaction === 'charging') {
+          st.reaction = '';
+          reactLeft = 0;
+        }
+      }
+    },
     _sim_phone: (k, a) => {
       const ch = String.fromCharCode(k);
       if (ch === 'L') phoneState = a === 2 ? 'подключён' : a === 1 ? 'сопряжение' : 'отключён';
@@ -3272,13 +4213,66 @@ function createJsFallbackPip() {
       audioBuf.fill(0);
       if (voicePlaying && st.volume > 0) {
         const n = Math.min(len, audioBuf.length);
+        const dur = voicePlaying === 'purr' ? 0.48
+          : voicePlaying === 'alarm' ? 0.54
+          : voicePlaying === 'yawn' ? 0.38
+          : voicePlaying === 'love' ? 0.34
+          : voicePlaying === 'growl' ? 0.32
+          : voicePlaying === 'happy' ? 0.28
+          : voicePlaying === 'poke' ? 0.14
+          : voicePlaying === 'oh' ? 0.18
+          : 0.28;
         for (let i = 0; i < n; i++) {
           voicePhase += 1 / voiceSampleRate;
-          const freq = voicePlaying === 'sad' ? 320 - voicePhase * 180 : voicePlaying === 'happy' ? 520 + Math.sin(voicePhase * 28) * 140 : 440 + Math.sin(voicePhase * 18) * 90;
-          const env = Math.max(0, 1 - voicePhase / 0.25);
-          audioBuf[i] = Math.round(Math.sin(2 * Math.PI * freq * voicePhase) * 9000 * env * st.volume);
+          const u = Math.min(1, voicePhase / dur);
+          let sample = 0;
+          if (voicePlaying === 'alarm') {
+            const slot = u < 0.30 ? u / 0.30 : u < 0.60 ? (u - 0.30) / 0.30 : u < 0.96 ? (u - 0.60) / 0.36 : -1;
+            const note = u < 0.30 ? 880 : u < 0.60 ? 1174.66 : 1318.51;
+            const env = slot >= 0 ? Math.sin(slot * Math.PI) : 0;
+            sample = (0.8 * Math.sin(2 * Math.PI * note * voicePhase) + 0.2 * Math.sin(4 * Math.PI * note * voicePhase)) * env * 7400;
+          } else if (voicePlaying === 'purr') {
+            const env = Math.sin(u * Math.PI);
+            const rumble = 0.52 + 0.48 * Math.sin(2 * Math.PI * 26 * voicePhase);
+            const tone = 0.65 * Math.sin(2 * Math.PI * 116 * voicePhase) + 0.35 * Math.sin(2 * Math.PI * 232 * voicePhase);
+            sample = tone * rumble * env * 6800;
+          } else if (voicePlaying === 'growl') {
+            const env = Math.sin(u * Math.PI);
+            const grit = 0.55 + 0.45 * Math.sin(2 * Math.PI * 34 * voicePhase);
+            const tone = 0.65 * Math.sin(2 * Math.PI * 96 * voicePhase) + 0.35 * Math.sin(2 * Math.PI * 192 * voicePhase);
+            sample = tone * grit * env * 7800;
+          } else if (voicePlaying === 'poke') {
+            const env = Math.sin(u * Math.PI) * (1 - u * 0.25);
+            const freq = 620 + u * 310;
+            sample = Math.sin(2 * Math.PI * freq * voicePhase) * env * 7400;
+          } else if (voicePlaying === 'oh') {
+            const env = Math.sin(u * Math.PI);
+            const freq = 540 + Math.sin(u * Math.PI * 0.85) * 320;
+            sample = Math.sin(2 * Math.PI * freq * voicePhase) * env * 7600;
+          } else if (voicePlaying === 'happy') {
+            const note = u < 0.48 ? 660 : 880;
+            const env = Math.sin(((u < 0.48 ? u / 0.48 : (u - 0.48) / 0.52)) * Math.PI);
+            sample = Math.sin(2 * Math.PI * note * voicePhase) * env * 7200;
+          } else if (voicePlaying === 'love') {
+            const note = u < 0.44 ? 659.25 : 987.77;
+            const env = Math.sin(u * Math.PI);
+            sample = (0.78 * Math.sin(2 * Math.PI * note * voicePhase) + 0.22 * Math.sin(4 * Math.PI * note * voicePhase)) * env * 7000;
+          } else if (voicePlaying === 'yawn') {
+            const env = Math.sin(u * Math.PI);
+            const freq = 470 - u * 210;
+            sample = Math.sin(2 * Math.PI * freq * voicePhase) * env * 5800;
+          } else if (voicePlaying === 'sad') {
+            const env = Math.max(0, 1 - u);
+            const freq = 360 - u * 120;
+            sample = Math.sin(2 * Math.PI * freq * voicePhase) * env * 7200;
+          } else {
+            const env = Math.max(0, 1 - u);
+            const freq = 440 + Math.sin(voicePhase * 22) * 95;
+            sample = Math.sin(2 * Math.PI * freq * voicePhase) * env * 7600;
+          }
+          audioBuf[i] = Math.round(sample * st.volume);
         }
-        if (voicePhase > 0.25) voicePlaying = null;
+        if (voicePhase >= dur) voicePlaying = null;
       }
       return 0;
     },
@@ -3287,12 +4281,48 @@ function createJsFallbackPip() {
     _sim_say: i => { voicePlaying = VOICES[i] || 'poke'; voicePhase = 0; },
     _sim_volume: v => { st.volume = v; },
     _sim_get_volume: () => st.volume,
+    _sim_haptic: () => (hapticLeft > 0 && hapticKind && hapticKind !== 'OFF') ? (hapticState.kind = hapticKind, hapticState.u = Math.max(0, Math.min(1, 1 - hapticLeft / Math.max(0.05, hapticDur))), hapticState) : null,
+    _sim_view: (vx, vy, vz) => { camView = [vx, vy, vz]; },
+    _sim_pose: () => {
+      const ecoNow = typeof getOsSettings === 'function' ? !!getOsSettings().eco : !!st.eco;
+      if (st.asleep || ecoNow || st.screen !== 'pip') {
+        poseState.yaw = 0; poseState.pitch = 0; poseState.roll = 0;
+      } else {
+        const relax = 1 - Math.min(1, sleepAnim * 2);
+        poseState.yaw = lookOffset[0] * 0.13 * relax;
+        poseState.pitch = lookOffset[1] * 0.08 * relax;
+        poseState.roll = -headRoll * 0.42 * relax;
+      }
+      return poseState;
+    },
+    _sim_react_text: () => {
+      if (!reactText) return 0;
+      if (!reactTextPtr) reactTextPtr = nextPtr++;
+      strs.set(reactTextPtr, reactText);
+      return reactTextPtr;
+    },
     _sim_imu: (ax, ay, az, dt) => {
       const os = typeof getOsSettings === 'function' ? getOsSettings() : { feats: { 0: true, 2: true } };
       st.tilt = [Math.max(-1, Math.min(1, ax)), Math.max(-1, Math.min(1, -az))];
       [eyeOffset[0], eyeVel[0]] = smoothDamp(eyeOffset[0], eyeVel[0], st.tilt[0], 0.32, dt);
       [eyeOffset[1], eyeVel[1]] = smoothDamp(eyeOffset[1], eyeVel[1], st.tilt[1], 0.32, dt);
       st.shake = Math.hypot(ax, ay - 1, az);
+      const accelDelta = Math.hypot(ax - prevAccelVec[0], ay - prevAccelVec[1], az - prevAccelVec[2]);
+      const gravDelta = Math.abs(Math.hypot(ax, ay, az) - 1);
+      prevAccelVec = [ax, ay, az];
+      const movingNow = gravDelta > 0.14 || accelDelta > 0.085;
+      if (movingNow && !st.faceDown) {
+        const wasCarried = tSec < carryUntil;
+        carryUntil = tSec + 2.2;
+        stillSec = 0;
+        restingCozy = false;
+        restSleepyAnnounced = false;
+        if (!wasCarried && st.auto && !st.asleep && !st.reaction && st.screen === 'pip') {
+          reactText = 'в путь!';
+          reactTextUntil = tSec + 2.0;
+          triggerHaptic('DOUBLE_TAP', 0.22);
+        }
+      }
       const isDown = az < -0.75;
       st.faceDown = isDown;
       displayOn = true;
@@ -3312,11 +4342,19 @@ function createJsFallbackPip() {
         if (st.screen === 'eight') triggerEightBall();
         else if (st.screen === 'coin' && coinSt.spin <= 0) triggerCoinFlip();
         else if (st.screen === 'dice' && !diceSt.tossing) triggerDiceToss();
-      } else if (st.shake > 1.8 && st.screen === 'pip' && !st.asleep && os.feats[0] !== false) {
+      } else if (st.shake > 1.95 && st.screen === 'pip' && !st.asleep && os.feats[0] !== false) {
         idleBlanked = false; lastActivityAt = tSec;
-        setReact('dizzy', 2);
+        stillSec = 0;
+        restingCozy = false;
+        restSleepyAnnounced = false;
+        setReact('surprised', 1.4, 'ого!');
+        triggerHaptic('DOUBLE_TAP', 0.24);
       }
-      if (Math.abs(ay - 1) > 0.25) st.steps += Math.random() < dt * 4 ? 1 : 0;
+      if (Math.abs(ay - 1) > 0.25 && Math.random() < dt * 4) {
+        st.steps += 1;
+        if (typeof store === 'object' && store.set) store.set('keypet.simSteps', String(st.steps));
+        if (typeof notifyParentSync === 'function') notifyParentSync({ steps: st.steps });
+      }
     },
     _sim_gyro: () => {},
     _sim_frame: ms => {
@@ -3324,9 +4362,52 @@ function createJsFallbackPip() {
       tSec += dt;
       idleBlanked = false;
       displayOn = true;
+      if (hapticLeft > 0) hapticLeft = Math.max(0, hapticLeft - dt);
       if (reactLeft > 0) {
         reactLeft -= dt;
         if (reactLeft <= 0) st.reaction = '';
+      }
+      if (reactText && tSec >= reactTextUntil) reactText = '';
+
+      if (timerRunning && swNow() >= timerEndAt) {
+        timerRunning = false;
+        timerRemSec = 0;
+        timerDone = true;
+        timerStopAlarmAt = tSec + 18;
+        timerNextAlarmAt = tSec;
+      }
+      if (timerDone && tSec < timerStopAlarmAt && tSec >= timerNextAlarmAt) {
+        timerNextAlarmAt = tSec + 1.65;
+        M._sim_say(11);
+        triggerHaptic('HAPPY_CHIRP', 0.45);
+        if (st.screen !== 'timer') {
+          notifyBannerText = 'Таймер: время вышло!';
+          notifyBannerUntil = tSec + 2.8;
+        }
+      } else if (timerDone && tSec >= timerStopAlarmAt) {
+        timerDone = false;
+      }
+
+      if (st.charging) {
+        const osNowCh = typeof getOsSettings === 'function' ? getOsSettings() : { feats: { 4: true } };
+        if (osNowCh.feats && osNowCh.feats[4] !== false) {
+          chargeTickAcc += dt;
+          if (chargeTickAcc >= 1.0) {
+            chargeTickAcc -= 1.0;
+            st.food = Math.min(1, st.food + 0.008);
+            st.energy = Math.min(1, st.energy + 0.012);
+          }
+        }
+        chargeBatAcc += dt;
+        if (chargeBatAcc >= 4.0) {
+          chargeBatAcc -= 4.0;
+          if (typeof batteryData === 'object' && batteryData && !batteryData.fromDevice && batteryData.level < 100) {
+            batteryData.level = Math.min(100, batteryData.level + 1);
+          }
+        }
+      } else {
+        chargeTickAcc = 0;
+        chargeBatAcc = 0;
       }
 
       if (GAME_IDS.has(st.screen) && displayOn) {
@@ -3449,10 +4530,49 @@ function createJsFallbackPip() {
         gamePlaySec = 0;
       }
 
+      // [REST] stillness progression & [CARRY] focus state
+      const carryActive = st.auto && !st.asleep && !st.reaction && st.screen === 'pip' && tSec < carryUntil;
+      if (st.screen === 'pip' && !st.asleep && !touchDown && !st.reaction && tSec >= carryUntil) {
+        stillSec += dt;
+      } else {
+        stillSec = 0;
+        restingCozy = false;
+        restSleepyAnnounced = false;
+      }
+      if (st.auto && !st.asleep && !st.reaction && st.screen === 'pip' && tSec >= wokeSleepyUntil && getCareStatus().length === 0) {
+        if (stillSec >= 28) {
+          restingCozy = false;
+          if (!restSleepyAnnounced) {
+            restSleepyAnnounced = true;
+            st.mood = 'sleepy';
+            lastMoodAt = tSec;
+            reactText = '*зевок*';
+            reactTextUntil = tSec + 2.4;
+            M._sim_say(8);
+          }
+        } else if (stillSec >= 8) {
+          if (!restingCozy) {
+            restingCozy = true;
+            st.mood = 'content';
+            lastMoodAt = tSec;
+            nextCozyHeartAt = tSec + 1.8;
+            reactText = 'уютно~';
+            reactTextUntil = tSec + 2.4;
+            triggerHaptic('SLOW_HEARTBEAT', 0.55);
+          } else if (tSec >= nextCozyHeartAt) {
+            cozyHeartUntil = tSec + 2.4;
+            nextCozyHeartAt = tSec + 5.5 + Math.random() * 3.0;
+            reactText = 'мрр~';
+            reactTextUntil = tSec + 1.8;
+            triggerHaptic('SLOW_HEARTBEAT', 0.45);
+          }
+        }
+      }
+
       // Smooth natural blinking with mood-aware cadence and occasional cute double-blinks
-      const activeMoodNow = st.reaction || st.mood;
-      const slowBlinkMood = activeMoodNow === 'sleepy' || activeMoodNow === 'bored' || activeMoodNow === 'dreamy' || activeMoodNow === 'sad';
-      const fastBlinkMood = activeMoodNow === 'curious' || activeMoodNow === 'surprised' || activeMoodNow === 'nervous' || activeMoodNow === 'playful';
+      const activeMoodNow = st.reaction || (carryActive ? 'focused' : st.mood);
+      const slowBlinkMood = activeMoodNow === 'sleepy' || activeMoodNow === 'bored' || activeMoodNow === 'dreamy' || activeMoodNow === 'sad' || activeMoodNow === 'content';
+      const fastBlinkMood = activeMoodNow === 'curious' || activeMoodNow === 'surprised' || activeMoodNow === 'nervous' || activeMoodNow === 'playful' || activeMoodNow === 'focused';
       if (blinkLeft > 0) {
         blinkLeft = Math.max(0, blinkLeft - dt);
         if (blinkLeft === 0 && doubleBlinkPending) {
@@ -3470,51 +4590,66 @@ function createJsFallbackPip() {
         }
       }
 
-      // Autonomous looking around, interactive finger/cursor curiosity, head tilt, and pupil life
+      // Autonomous looking around, straight look at user, turned eyes with center-focused pupils, and head tilt
       const hasClosedEye = st.asleep || CLOSED_EYE_MOODS.has(activeMoodNow);
       [closedGazeScale, closedGazeVel] = smoothDamp(closedGazeScale, closedGazeVel, hasClosedEye ? 0 : 1, 0.17, dt);
       const lookBaseSec = typeof getLookIntervalSec === 'function' ? getLookIntervalSec() : 2;
       const lookIsFree = typeof isLookRandom === 'function' && isLookRandom();
-      const lookEverySec = lookIsFree ? lookFreeSec : (lookBaseSec * lookRand);
-      const fingerGazeActive = !hasClosedEye && st.screen === 'pip' && touchDown && !didPet && touchLast;
-      const cursorGazeActive = !hasClosedEye && st.screen === 'pip' && !touchDown && menuHover.active && tSec < hoverGazeUntil;
-      if (fingerGazeActive) {
-        lookTarget = [
-          Math.max(-0.95, Math.min(0.95, (touchLast[0] - S / 2) / 145)),
-          Math.max(-0.88, Math.min(0.88, (touchLast[1] - S / 2) / 145))
-        ];
-        lookSmoothTime = 0.20;
-        lastLookAt = tSec;
-      } else if (cursorGazeActive) {
-        lookTarget = [
-          Math.max(-0.82, Math.min(0.82, (menuHover.x - S / 2) / 175)),
-          Math.max(-0.76, Math.min(0.76, (menuHover.y - S / 2) / 175))
-        ];
-        lookSmoothTime = 0.26;
-        lastLookAt = tSec;
-      } else if (!hasClosedEye && st.screen === 'pip') {
+      const lookEverySec = carryActive ? (1.15 + Math.random() * 0.75) : (lookIsFree ? lookFreeSec : (lookBaseSec * lookRand));
+      if (!hasClosedEye && st.screen === 'pip') {
+        if (tSec < lookAtUserUntil && pupilCenterTarget < 0.5) {
+          lookTarget = camLookTarget();
+          lookSmoothTime = 0.24;
+        }
         if ((tSec - lastLookAt) >= lookEverySec) {
           let pick = [0, 0];
           if (activeMoodNow === 'pleading') {
-            pick = [(Math.random() - 0.5) * 0.24, -0.06 + (Math.random() - 0.5) * 0.14];
+            pick = camLookTarget();
+            pupilCenterTarget = 0;
+            lookAtUserUntil = tSec + 2.2;
+            idleRollTarget = (Math.random() < 0.7 ? (Math.random() < 0.5 ? -1 : 1) * 0.14 : 0);
+          } else if (carryActive) {
+            pupilCenterTarget = 0;
+            const side = lookTarget[0] >= 0 ? -1 : 1;
+            pick = [side * (0.48 + Math.random() * 0.36), (Math.random() - 0.5) * 0.28];
+            idleRollTarget = side * (0.10 + Math.random() * 0.08);
           } else {
-            for (let tries = 0; tries < 6; tries++) {
-              const zone = Math.random();
-              if (zone < 0.14) {
-                pick = [0, 0];
-              } else {
-                const ang = Math.random() * Math.PI * 2;
-                const dist = zone < 0.62
-                  ? (0.34 + Math.random() * 0.36)
-                  : (0.85 + Math.random() * 0.15);
-                pick = [Math.cos(ang) * dist, Math.sin(ang) * dist * 0.92];
+            const zone = Math.random();
+            if (zone < 0.30) {
+              // Look straight forward at you
+              pupilCenterTarget = 0;
+              lookAtUserUntil = tSec + 2.4 + Math.random() * 1.4;
+              pick = camLookTarget();
+              idleRollTarget = Math.random() < 0.55 ? ((Math.random() < 0.5 ? -1 : 1) * (0.10 + Math.random() * 0.08)) : 0;
+            } else if (zone < 0.58) {
+              // Eyes/face turned to the side, pupils focused straight on center (on you)
+              pupilCenterTarget = 1;
+              lookAtUserUntil = tSec + 2.2 + Math.random() * 1.4;
+              const side = Math.random() < 0.5 ? -1 : 1;
+              pick = [side * (0.48 + Math.random() * 0.32), (Math.random() - 0.5) * 0.24];
+              idleRollTarget = side * (0.12 + Math.random() * 0.08);
+            } else {
+              pupilCenterTarget = 0;
+              lookAtUserUntil = 0;
+              for (let tries = 0; tries < 6; tries++) {
+                const subZone = Math.random();
+                if (subZone < 0.65) {
+                  const side = Math.random() < 0.5 ? -1 : 1;
+                  pick = [side * (0.44 + Math.random() * 0.44), (Math.random() - 0.5) * 0.38];
+                } else {
+                  const ang = Math.random() * Math.PI * 2;
+                  const dist = 0.54 + Math.random() * 0.40;
+                  pick = [Math.cos(ang) * dist, Math.sin(ang) * dist * 0.88];
+                }
+                if (Math.hypot(pick[0] - lookTarget[0], pick[1] - lookTarget[1]) > 0.38) break;
               }
-              if (Math.hypot(pick[0] - lookTarget[0], pick[1] - lookTarget[1]) > 0.38) break;
+              idleRollTarget = (Math.random() < 0.65 && Math.abs(pick[0]) > 0.18)
+                ? (Math.sign(pick[0]) * (0.12 + Math.random() * 0.10))
+                : (Math.random() < 0.35 ? (Math.random() < 0.5 ? -1 : 1) * 0.14 : 0);
             }
           }
           const jumpDist = Math.hypot(pick[0] - lookTarget[0], pick[1] - lookTarget[1]);
-          lookSmoothTime = Math.random() < 0.55 ? (0.26 + Math.random() * 0.08) : (0.34 + Math.random() * 0.10);
-          idleRollTarget = (Math.random() < 0.36 && Math.abs(pick[0]) > 0.2) ? ((Math.random() < 0.5 ? -1 : 1) * (0.06 + Math.random() * 0.06)) : 0;
+          lookSmoothTime = carryActive ? 0.22 : (Math.random() < 0.55 ? (0.26 + Math.random() * 0.08) : (0.34 + Math.random() * 0.10));
           if (jumpDist > 0.82 && blinkLeft <= 0 && Math.random() < 0.34) {
             blinkDur = 0.18;
             blinkLeft = 0.18;
@@ -3531,52 +4666,64 @@ function createJsFallbackPip() {
         lookTarget = [0, 0];
         microTarget = [0, 0];
         idleRollTarget = 0;
+        pupilCenterTarget = 0;
         lastLookAt = tSec;
       }
       [lookOffset[0], lookVel[0]] = smoothDamp(lookOffset[0], lookVel[0], lookTarget[0], lookSmoothTime, dt);
       [lookOffset[1], lookVel[1]] = smoothDamp(lookOffset[1], lookVel[1], lookTarget[1], lookSmoothTime, dt);
+      [pupilCenterMix, pupilCenterMixVel] = smoothDamp(pupilCenterMix, pupilCenterMixVel, hasClosedEye ? 0 : pupilCenterTarget, 0.20, dt);
       [microOffset[0], microVel[0]] = smoothDamp(microOffset[0], microVel[0], microTarget[0], 0.16, dt);
       [microOffset[1], microVel[1]] = smoothDamp(microOffset[1], microVel[1], microTarget[1], 0.16, dt);
-      const moodRoll = activeMoodNow === 'curious' ? 0.11
-        : activeMoodNow === 'pleading' ? -0.08
-        : activeMoodNow === 'silly' ? 0.14
-        : activeMoodNow === 'thinking' || activeMoodNow === 'skeptical' ? -0.07
-        : activeMoodNow === 'dreamy' || activeMoodNow === 'shy' ? 0.06
+      const moodRoll = activeMoodNow === 'curious' ? 0.12
+        : activeMoodNow === 'pleading' ? -0.10
+        : activeMoodNow === 'silly' ? 0.16
+        : activeMoodNow === 'thinking' || activeMoodNow === 'skeptical' ? -0.09
+        : activeMoodNow === 'dreamy' || activeMoodNow === 'shy' ? 0.08
         : 0;
       const ecoNow = typeof getOsSettings === 'function' ? !!getOsSettings().eco : !!st.eco;
       const targetHeadRoll = (st.asleep || ecoNow) ? 0 : (moodRoll + idleRollTarget + lookOffset[0] * -0.05);
-      [headRoll, headRollVel] = smoothDamp(headRoll, headRollVel, targetHeadRoll, 0.40, dt);
-      const focusBoost = (fingerGazeActive || cursorGazeActive) ? 1.10 : 1.0;
-      const tgtPupilL = getEmotionPupilScale(activeMoodNow, false) * focusBoost;
-      const tgtPupilR = getEmotionPupilScale(activeMoodNow, true) * focusBoost;
+      [headRoll, headRollVel] = smoothDamp(headRoll, headRollVel, targetHeadRoll, 0.34, dt);
+      const isSleepingFrame = !!(st.aod || st.asleep || activeMoodNow === 'asleep');
+      if (isSleepingFrame) {
+        sleepAnim = Math.min(1, sleepAnim + dt / 1.50);
+        wakeAodAlpha = 0;
+      } else {
+        sleepAnim = 0;
+        if (wakeAodAlpha > 0) wakeAodAlpha = Math.max(0, wakeAodAlpha - dt / 0.28);
+      }
+      const animMood = (isSleepingFrame && sleepAnim < 0.50) ? preSleepMood : activeMoodNow;
+      const focusBoost = (tSec < lookAtUserUntil && !hasClosedEye) ? 1.13 : 1.0;
+      const tgtPupilL = getEmotionPupilScale(animMood, false) * focusBoost;
+      const tgtPupilR = getEmotionPupilScale(animMood, true) * focusBoost;
       [pupilLive[0], pupilLiveVel[0]] = smoothDamp(pupilLive[0], pupilLiveVel[0], tgtPupilL, 0.22, dt);
       [pupilLive[1], pupilLiveVel[1]] = smoothDamp(pupilLive[1], pupilLiveVel[1], tgtPupilR, 0.22, dt);
-      const tgtRgb = (activeMoodNow === 'angry' || activeMoodNow === 'furious') ? [255, 88, 77]
-        : activeMoodNow === 'love' ? [255, 107, 152]
-        : activeMoodNow === 'sick' ? [156, 240, 184]
-        : activeMoodNow === 'glitch' ? [216, 243, 255]
+      const tgtRgb = (animMood === 'angry' || animMood === 'furious') ? [255, 88, 77]
+        : animMood === 'charging' ? [255, 206, 86]
+        : animMood === 'love' ? [255, 107, 152]
+        : animMood === 'sick' ? [156, 240, 184]
+        : animMood === 'glitch' ? [216, 243, 255]
         : [255, 255, 255];
       for (let c = 0; c < 3; c++) {
         [moodRgb[c], moodRgbV[c]] = smoothDamp(moodRgb[c], moodRgbV[c], tgtRgb[c], 0.24, dt);
       }
-      const isBuoy = activeMoodNow === 'joyful' || activeMoodNow === 'play' || activeMoodNow === 'playful' || activeMoodNow === 'cheerful' || activeMoodNow === 'amazed' || activeMoodNow === 'yum';
-      const isHeavy = activeMoodNow === 'sad' || activeMoodNow === 'disappointed' || activeMoodNow === 'guilty' || activeMoodNow === 'sleepy' || activeMoodNow === 'exhausted';
+      const isBuoy = animMood === 'joyful' || animMood === 'play' || animMood === 'playful' || animMood === 'cheerful' || animMood === 'amazed' || animMood === 'yum' || animMood === 'charging';
+      const isHeavy = animMood === 'sad' || animMood === 'disappointed' || animMood === 'guilty' || animMood === 'sleepy' || animMood === 'exhausted';
       [emoBuoy, emoBuoyV] = smoothDamp(emoBuoy, emoBuoyV, isBuoy ? 1 : 0, 0.26, dt);
       [emoHeavyY, emoHeavyYV] = smoothDamp(emoHeavyY, emoHeavyYV, isHeavy ? 8.0 : 0, 0.26, dt);
       for (let i = 0; i < 2; i++) {
         const ea = eyeAnim[i];
-        const tgtP = getEmotionBaseProfile(activeMoodNow, i === 1);
+        const tgtP = getEmotionBaseProfile(animMood, i === 1);
         if (tgtP.kind !== ea.kind) {
           const dispKind = ea.morph < 0.45 ? ea.prevKind : ea.kind;
           const dispMood = ea.morph < 0.45 ? ea.prevMood : ea.mood;
           ea.prevKind = dispKind;
           ea.prevMood = dispMood;
           ea.kind = tgtP.kind;
-          ea.mood = activeMoodNow;
+          ea.mood = animMood;
           ea.morph = 0;
           ea.seeded = false;
         } else if (ea.morph >= 0.45) {
-          ea.mood = activeMoodNow;
+          ea.mood = animMood;
         }
         if (ea.morph < 1) {
           const prevMorph = ea.morph;
@@ -3609,7 +4756,7 @@ function createJsFallbackPip() {
       const moodBaseSec = typeof getMoodIntervalSec === 'function' ? getMoodIntervalSec() : 5;
       const moodIsFree = typeof isMoodRandom === 'function' && isMoodRandom();
       const moodEverySec = moodIsFree ? moodFreeSec : (moodBaseSec * moodRand);
-      if (st.auto && !st.asleep && !st.reaction) {
+      if (st.auto && !st.asleep && !st.reaction && !carryActive && !restingCozy && stillSec < 8) {
         if ((tSec - lastMoodAt) >= moodEverySec) {
           refreshCareMood(true);
           moodRand = 0.75 + Math.random() * 0.65;
@@ -3631,6 +4778,7 @@ function createJsFallbackPip() {
         menuScroll += (menuScrollTarget - menuScroll) * scrollLerp;
         gamesScroll += (gamesScrollTarget - gamesScroll) * scrollLerp;
         qrScroll += (qrScrollTarget - qrScroll) * scrollLerp;
+        settingsScroll += (settingsScrollTarget - settingsScroll) * scrollLerp;
       }
 
       renderScreen();
@@ -3781,6 +4929,31 @@ for (const [id, deg] of [[0, 32], [1, -22]]) {
   dev.add(b);
   buttons.push(b);
 }
+// USB-C port bezel + charging status LED + animated magnetic plug on the bottom of the body
+const chargeLedMat = new THREE.MeshStandardMaterial({ color: 0x1a1b1f, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3 });
+const chargePort = new THREE.Mesh(new THREE.BoxGeometry(8.2, 2.2, 3.0), new THREE.MeshStandardMaterial({ color: 0x0e0f12, metalness: 0.4, roughness: 0.5 }));
+chargePort.position.set(0, -R + 0.5, -1.2);
+dev.add(chargePort);
+const chargeLed = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 12), chargeLedMat);
+chargeLed.position.set(5.4, -R + 0.15, -1.2);
+dev.add(chargeLed);
+
+const chargePlugGroup = new THREE.Group();
+const plugTip = new THREE.Mesh(new THREE.BoxGeometry(6.6, 4.2, 2.1), new THREE.MeshStandardMaterial({ color: 0x9aa0aa, metalness: 0.85, roughness: 0.22 }));
+plugTip.position.y = 2.0;
+const plugBoot = new THREE.Mesh(new THREE.BoxGeometry(10.4, 9.5, 5.2), new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.55, metalness: 0.18 }));
+plugBoot.position.y = -4.2;
+const plugRingMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, emissive: 0xff5a1f, emissiveIntensity: 1.4, roughness: 0.3 });
+const plugRing = new THREE.Mesh(new THREE.BoxGeometry(10.7, 1.4, 5.4), plugRingMat);
+plugRing.position.y = -1.2;
+const plugCord = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 18, 12), new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.72 }));
+plugCord.position.y = -17.5;
+chargePlugGroup.add(plugTip, plugBoot, plugRing, plugCord);
+chargePlugGroup.position.set(0, -R - 14, -1.2);
+chargePlugGroup.visible = false;
+dev.add(chargePlugGroup);
+let chargePlugMix = 0;
+
 scene.add(dev);
 
 function resize() {
@@ -3953,7 +5126,7 @@ const MENU_STYLES = ['Меню: соты', 'Меню: карусель', 'Мен
 const showStyle = () => { styleBtn.textContent = MENU_STYLES[M._sim_menu_style()]; };
 styleBtn.onclick = () => { M._sim_set_menu_style((M._sim_menu_style() + 1) % 3); showStyle(); };
 showStyle();
-const THEMES = [[1, 'Приборка'], [3, 'Диагностика']]; /* Тишина (0) and Apple (2) are hidden for now: they lag on the board */
+const THEMES = [[1, 'Приборка'], [3, 'Диагностика'], [4, 'Nothing OS']];
 const themesEl = document.getElementById('themes');
 const showTheme = () => { [...themesEl.children].forEach((b, k) => b.classList.toggle('on', THEMES[k][0] === M._sim_theme())); showStyle(); };
 THEMES.forEach(([i, name]) => {
@@ -3989,7 +5162,7 @@ function readOsSettingsFromStorage() {
   } catch {}
   const t = num('keypet.theme', 1);
   return {
-    theme: t === 3 ? 3 : 1,
+    theme: [1, 3, 4].includes(t) ? t : 1,
     power: [15, 30, 60, 120, 300, 0].includes(num('keypet.power', 30)) ? num('keypet.power', 30) : 30,
     bright: Math.max(10, Math.min(100, num('keypet.bright', 80))),
     eco: store.get('keypet.eco') === '1',
@@ -4007,7 +5180,7 @@ function notifyParentSync(payload) {
 }
 function applyOsSettings(next, broadcastToParent = false) {
   osSettings = {
-    theme: next.theme === 3 ? 3 : 1,
+    theme: [1, 3, 4].includes(Number(next.theme)) ? Number(next.theme) : osSettings.theme,
     power: [15, 30, 60, 120, 300, 0].includes(Number(next.power)) ? Number(next.power) : osSettings.power,
     bright: Math.max(10, Math.min(100, Number(next.bright ?? osSettings.bright) || 80)),
     eco: next.eco !== undefined ? !!next.eco : osSettings.eco,
@@ -4039,14 +5212,14 @@ applyOsSettings(osSettings, false);
 /* ---------- Eye customization (shape & color) ---------- */
 const EYE_SHAPES = [
   ['default', 'Обычные'],
-  ['hearts', 'Сердечки'],
+  ['retro', 'Точки'],
   ['stars', 'Звёздочки'],
-  ['retro', 'Ретро-точки'],
-  ['cat', 'Кошачьи'],
-  ['arcs', 'Дуги']
+  ['cat', 'Кошачьи']
 ];
+const VALID_EYE_SHAPES = new Set(EYE_SHAPES.map(x => x[0]));
+const normalizeEyeShape = s => VALID_EYE_SHAPES.has(s) ? s : 'default';
 const EYE_COLORS = ['#ffffff', '#6ee7d2', '#ff5a1f', '#ff5f87', '#ffd60a', '#34c759', '#bf5af2'];
-let eyeShape = store.get('keypet.eyeShape') || 'default';
+let eyeShape = normalizeEyeShape(store.get('keypet.eyeShape') || 'default');
 let eyeColor = store.get('keypet.eyeColor') || '#ffffff';
 let moodIntervalSec = Math.max(1, Math.min(30, Number(store.get('keypet.moodIntervalSec')) || 5));
 let lookIntervalSec = Math.max(1, Math.min(30, Number(store.get('keypet.lookIntervalSec')) || 2));
@@ -4064,6 +5237,53 @@ function readBadgeFromStorage() {
 }
 let badgeData = readBadgeFromStorage();
 function getBadgeData() { return badgeData; }
+
+/* ---------- Clock app config & battery level sync ---------- */
+let batteryData = { level: 86, charging: false, fromDevice: false };
+function getBatteryInfo() { return batteryData; }
+if (navigator.getBattery) {
+  navigator.getBattery().then(b => {
+    const syncB = () => {
+      if (batteryData.fromDevice) return;
+      batteryData.level = Math.max(0, Math.min(100, Math.round(b.level * 100)));
+      batteryData.charging = !!b.charging;
+    };
+    syncB();
+    b.addEventListener('levelchange', syncB);
+    b.addEventListener('chargingchange', syncB);
+  }).catch(() => {});
+}
+function readClockCfgFromStorage() {
+  const tzRaw = store.get('keypet.clockTz');
+  const styleRaw = store.get('keypet.clockStyle');
+  const colorRaw = store.get('keypet.clockColor');
+  return {
+    tz: tzRaw !== null && (tzRaw === 'auto' || Number.isFinite(Number(tzRaw))) ? tzRaw : 'auto',
+    style: ['digital', 'compact', 'analog', 'minimal'].includes(styleRaw) ? styleRaw : 'digital',
+    color: /^#[0-9a-f]{6}$/i.test(colorRaw || '') ? colorRaw : '#ffffff',
+    h24: store.get('keypet.clock24h') !== '0',
+    showSec: store.get('keypet.clockShowSec') === '1',
+    showDate: store.get('keypet.clockShowDate') !== '0',
+    showBat: store.get('keypet.clockShowBat') !== '0',
+    showSteps: store.get('keypet.clockShowSteps') !== '0'
+  };
+}
+let clockCfg = readClockCfgFromStorage();
+function getClockCfg() { return clockCfg; }
+function applyClockCfgLocal(next) {
+  if (!next || typeof next !== 'object') return;
+  clockCfg = {
+    tz: next.tz !== undefined && (next.tz === 'auto' || Number.isFinite(Number(next.tz))) ? String(next.tz) : clockCfg.tz,
+    style: ['digital', 'compact', 'analog', 'minimal'].includes(next.style) ? next.style : clockCfg.style,
+    color: /^#[0-9a-f]{6}$/i.test(next.color || '') ? next.color : clockCfg.color,
+    h24: next.h24 !== undefined ? !!next.h24 : clockCfg.h24,
+    showSec: next.showSec !== undefined ? !!next.showSec : clockCfg.showSec,
+    showDate: next.showDate !== undefined ? !!next.showDate : clockCfg.showDate,
+    showBat: next.showBat !== undefined ? !!next.showBat : clockCfg.showBat,
+    showSteps: next.showSteps !== undefined ? !!next.showSteps : clockCfg.showSteps
+  };
+}
+
 function getEyeStyle() { return { shape: eyeShape, color: eyeColor }; }
 function getMoodIntervalSec() { return moodIntervalSec; }
 function getLookIntervalSec() { return lookIntervalSec; }
@@ -4162,7 +5382,7 @@ eyePicker.oninput = e => {
 };
 
 addEventListener('storage', e => {
-  if (e.key === 'keypet.eyeShape' && e.newValue) { eyeShape = e.newValue; syncEyeUi(); }
+  if (e.key === 'keypet.eyeShape' && e.newValue) { eyeShape = normalizeEyeShape(e.newValue); syncEyeUi(); }
   if (e.key === 'keypet.eyeColor' && e.newValue) { eyeColor = e.newValue; syncEyeUi(); }
   if (e.key === 'keypet.moodIntervalSec' && e.newValue) {
     moodIntervalSec = Math.max(1, Math.min(30, Number(e.newValue) || 5));
@@ -4183,13 +5403,16 @@ addEventListener('storage', e => {
   if (e.key === 'keypet.badgeFirst' || e.key === 'keypet.badgeLast' || e.key === 'keypet.badgeOrg') {
     badgeData = readBadgeFromStorage();
   }
+  if (['keypet.clockTz', 'keypet.clockStyle', 'keypet.clockColor', 'keypet.clock24h', 'keypet.clockShowSec', 'keypet.clockShowDate', 'keypet.clockShowBat', 'keypet.clockShowSteps'].includes(e.key)) {
+    clockCfg = readClockCfgFromStorage();
+  }
   if (['keypet.theme', 'keypet.power', 'keypet.bright', 'keypet.eco', 'keypet.privacy', 'keypet.qrLinks', 'keypet.feats'].includes(e.key)) {
     applyOsSettings(readOsSettingsFromStorage(), false);
   }
 });
 addEventListener('message', e => {
   if (e.data && e.data.type === 'pip-eyes') {
-    if (e.data.shape) { eyeShape = e.data.shape; store.set('keypet.eyeShape', eyeShape); }
+    if (e.data.shape) { eyeShape = normalizeEyeShape(e.data.shape); store.set('keypet.eyeShape', eyeShape); }
     if (e.data.color) { eyeColor = e.data.color; store.set('keypet.eyeColor', eyeColor); }
     syncEyeUi();
   }
@@ -4199,6 +5422,25 @@ addEventListener('message', e => {
       last: e.data.last || 'Имя',
       org: e.data.org != null ? String(e.data.org) : ''
     };
+  }
+  if (e.data && e.data.type === 'pip-clock') {
+    applyClockCfgLocal(e.data);
+    store.set('keypet.clockTz', clockCfg.tz);
+    store.set('keypet.clockStyle', clockCfg.style);
+    store.set('keypet.clockColor', clockCfg.color);
+    store.set('keypet.clock24h', clockCfg.h24 ? '1' : '0');
+    store.set('keypet.clockShowSec', clockCfg.showSec ? '1' : '0');
+    store.set('keypet.clockShowDate', clockCfg.showDate ? '1' : '0');
+    store.set('keypet.clockShowBat', clockCfg.showBat ? '1' : '0');
+    store.set('keypet.clockShowSteps', clockCfg.showSteps ? '1' : '0');
+  }
+  if (e.data && e.data.type === 'pip-battery' && typeof e.data.level === 'number') {
+    batteryData = {
+      level: Math.max(0, Math.min(100, Math.round(e.data.level))),
+      charging: !!e.data.charging,
+      fromDevice: true
+    };
+    if (M._sim_charging) M._sim_charging(batteryData.charging);
   }
   if (e.data && e.data.type === 'pip-os-settings') {
     applyOsSettings(e.data, false);
@@ -4243,13 +5485,22 @@ setInterval(() => { /* what the keychain asked the phone to do */
 }, 200);
 
 const SCREENS = { pair: 'сопряжение', call: 'звонок', banner: 'уведомление', settings: 'настройки', pip: 'Пип', menu: 'меню', stopwatch: 'секундомер', badge: 'бейдж', clock: 'часы', care: 'Пип: забота', qr: 'Quick QR', qr_view: 'Quick QR · Код', timer: 'таймер',
-  torch: 'фонарик', ball: 'шарик', notify: 'уведомления', music: 'музыка', camera: 'камера', remote: 'пульт', maze: 'лабиринт',
+  torch: 'фонарик', ball: 'шарик', notify: 'уведомления', camera: 'камера', remote: 'пульт', maze: 'лабиринт',
   games: 'игры', dino: 'Динозаврик', xo: 'крестики-нолики', eight: 'шар-восьмёрка', coin: 'монетка', dice: 'кубик', noise: 'шумомер' };
 const NEEDS = [['food', 'Еда'], ['energy', 'Энергия'], ['fun', 'Веселье'], ['love', 'Внимание'], ['walk', 'Прогулки'], ['dayMood', 'Настроение дня']];
 const needsEl = document.getElementById('needs');
 needsEl.innerHTML = NEEDS.map(([k, t]) => `<div class="need"><span>${t}</span><div class="bar" id="bar-${k}"><i></i></div><span class="val" id="val-${k}"></span></div>`).join('');
 document.getElementById('feed').onclick = () => M._sim_action(0);
 document.getElementById('play').onclick = () => M._sim_action(1);
+const chargeBtn = document.getElementById('chargeBtn');
+chargeBtn.onclick = () => {
+  startAudio();
+  const next = !(M._sim_is_charging && M._sim_is_charging());
+  if (M._sim_charging) M._sim_charging(next);
+  batteryData.charging = next;
+  chargeBtn.classList.toggle('on', next);
+  chargeBtn.textContent = next ? 'На зарядке ⚡' : 'На зарядку ⚡';
+};
 const autoBtn = document.getElementById('auto');
 autoBtn.onclick = () => M._sim_auto(1);
 for (const b of document.querySelectorAll('#speeds [data-speed]')) b.onclick = () => {
@@ -4320,7 +5571,7 @@ muteBtn.onclick = () => {
 
 /* ---------- main loop ---------- */
 const readout = document.getElementById('readout'), moodEl = document.getElementById('mood'), reactEl = document.getElementById('reaction');
-const accel = new THREE.Vector3(), qInv = new THREE.Quaternion(), qPrev = new THREE.Quaternion(), dq = new THREE.Quaternion();
+const accel = new THREE.Vector3(), viewVec = new THREE.Vector3(), qInv = new THREE.Quaternion(), qPrev = new THREE.Quaternion(), dq = new THREE.Quaternion();
 let last = performance.now(), msCarry = 0, wasmMs = 0, fps = 60, statusAt = 0;
 
 function tick(now) {
@@ -4330,19 +5581,51 @@ function tick(now) {
   const k = 1 - Math.exp(-dt * 10);
   for (const a of ['pitch', 'yaw', 'roll']) cur[a] += (tgt[a] - cur[a]) * k;
 
-  // shaking and walking: visible motion plus the matching linear acceleration
+  // shaking, walking, and subtle tactile haptics on the 3D shell
   const env = Math.min(shakeLeft, 0.4) / 0.4;
   shakeLeft = Math.max(0, shakeLeft - dt);
   const sh = Math.sin(simTime * 2 * Math.PI * 7) * env;
   const wb = walking ? Math.sin(simTime * 2 * Math.PI * 1.8) : 0;
-  dev.rotation.set(cur.pitch, cur.yaw, cur.roll + sh * 0.22, 'YXZ');
-  dev.position.set(sh * 4, wb * 2.5, 0);
+  const hap = M._sim_haptic ? M._sim_haptic() : null;
+  let hx = 0, hy = 0, hRoll = 0;
+  if (hap) {
+    const u = hap.u;
+    if (hap.kind === 'SOFT_PURR') {
+      const envH = Math.sin(u * Math.PI);
+      const vib = Math.sin(simTime * 2 * Math.PI * 26);
+      hx = vib * 0.45 * envH;
+      hy = Math.cos(simTime * 2 * Math.PI * 26) * 0.30 * envH;
+      hRoll = vib * 0.004 * envH;
+    } else if (hap.kind === 'HAPPY_CHIRP') {
+      const p1 = Math.sin(Math.min(1, u * 2.2) * Math.PI);
+      const p2 = u > 0.45 ? Math.sin(Math.min(1, (u - 0.45) * 2.2) * Math.PI) : 0;
+      hy = (p1 + p2 * 0.85) * 1.1;
+      hRoll = (p1 - p2) * 0.012;
+    } else if (hap.kind === 'DOUBLE_TAP') {
+      const t1 = u < 0.35 ? Math.sin((u / 0.35) * Math.PI) : 0;
+      const t2 = (u >= 0.45 && u < 0.80) ? Math.sin(((u - 0.45) / 0.35) * Math.PI) : 0;
+      hy = -(t1 + t2) * 1.2;
+      hRoll = (t1 - t2) * 0.010;
+    } else if (hap.kind === 'SLOW_HEARTBEAT') {
+      const b1 = u < 0.28 ? Math.sin((u / 0.28) * Math.PI) : 0;
+      const b2 = (u >= 0.36 && u < 0.68) ? Math.sin(((u - 0.36) / 0.32) * Math.PI) : 0;
+      hy = (b1 * 0.8 + b2 * 0.55) * 0.65;
+    }
+  }
+  const pose = M._sim_pose ? M._sim_pose() : null;
+  const poseYaw = (pose && !drag) ? pose.yaw : 0;
+  const posePitch = (pose && !drag) ? pose.pitch : 0;
+  const poseRoll = (pose && !drag) ? pose.roll : 0;
+  dev.rotation.set(cur.pitch + posePitch, cur.yaw + poseYaw, cur.roll + sh * 0.22 + hRoll + poseRoll, 'YXZ');
+  dev.position.set(sh * 4 + hx, wb * 2.5 + hy, 0);
   dev.updateMatrixWorld();
 
   // accelerometer reads "up" (1 g) plus linear acceleration, in device axes
   accel.set(0, 1 + 0.35 * wb, 0).applyQuaternion(qInv.copy(dev.quaternion).invert());
   accel.x += 2.5 * sh;
   M._sim_imu(accel.x, accel.y, accel.z, dt);
+  viewVec.copy(camera.position).sub(dev.position).normalize().applyQuaternion(qInv);
+  if (M._sim_view) M._sim_view(viewVec.x, viewVec.y, viewVec.z);
   // gyroscope: the turn since the last frame in device axes, deg/s (small angle: the angle times the axis = 2 xyz)
   dq.copy(qPrev).invert().multiply(dev.quaternion);
   qPrev.copy(dev.quaternion);
@@ -4361,6 +5644,21 @@ function tick(now) {
   blitScreen();
   screenTex.needsUpdate = true;
 
+  const isChNow = !!(M._sim_is_charging && M._sim_is_charging());
+  chargePlugMix += ((isChNow ? 1 : 0) - chargePlugMix) * (1 - Math.exp(-dt * 9));
+  if (chargePlugMix > 0.01) {
+    chargePlugGroup.visible = true;
+    chargePlugGroup.position.y = -R - (1 - chargePlugMix) * 14;
+    const ledPulse = 0.65 + 0.35 * Math.sin(simTime * 5.2);
+    chargeLedMat.emissive.setHex(batteryData.level >= 100 ? 0x34c759 : 0xff5a1f);
+    chargeLedMat.emissiveIntensity = chargePlugMix * 1.4 * ledPulse;
+    plugRingMat.emissive.setHex(batteryData.level >= 100 ? 0x34c759 : 0xff5a1f);
+    plugRingMat.emissiveIntensity = chargePlugMix * 1.2 * ledPulse;
+  } else {
+    chargePlugGroup.visible = false;
+    chargeLedMat.emissiveIntensity = 0;
+  }
+
   camera.position.set(0, camDist * 0.16, camDist);
   camera.lookAt(0, 0, 0);
   renderer.render(scene, camera);
@@ -4369,9 +5667,12 @@ function tick(now) {
     statusAt = now;
     const st = JSON.parse(M.UTF8ToString(M._sim_status()));
     moodEl.textContent = RU[st.mood] || st.mood;
-    reactEl.textContent = st.reaction ? '↳ ' + (RU[st.reaction] || st.reaction) : '';
+    const rTxt = M._sim_react_text ? M.UTF8ToString(M._sim_react_text()) : '';
+    reactEl.textContent = rTxt ? ('↳ ' + rTxt) : (st.reaction ? '↳ ' + (RU[st.reaction] || st.reaction) : '');
     for (const b of moodsEl.children) b.classList.toggle('cur', b.dataset.mood === st.mood);
     autoBtn.classList.toggle('on', st.auto);
+    chargeBtn.classList.toggle('on', !!st.charging);
+    chargeBtn.textContent = st.charging ? 'На зарядке ⚡' : 'На зарядку ⚡';
     const on = M._sim_get_volume() > 0;
     muteBtn.classList.toggle('on', on);
     muteBtn.textContent = on ? 'Звук включён' : 'Звук выключен';

@@ -11,7 +11,7 @@
 /* the keychain's own world: AMOLED black, the Приборка orange, mono headers like the device's "МУЗЫКА // КОМПЬЮТЕР".
    Layout: a sticky rail (Pip, the link, the tabs) beside a wide grid of cards; one column under 900px. */
 :root{
-  --bg:#09090a; --panel:#131315; --raised:#1b1b1e; --line:#29292d; --text:#efede8; --dim:#99968e;
+  --bg:#000000; --panel:#111113; --raised:#1b1b1e; --line:#29292d; --text:#efede8; --dim:#99968e;
   --acc:#ff5a1f; --good:#34c759; --bad:#ff453a;
   --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -100,7 +100,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .switch span{position:absolute;inset:0;background:#3a3a3e;border-radius:14px;transition:.15s;pointer-events:none}
 .switch span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
-.switch input:checked+span{background:var(--good)}
+.switch input:checked+span{background:var(--acc)}
 .switch input:checked+span:before{transform:translateX(20px)}
 .switch input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
 
@@ -174,7 +174,7 @@ details p{margin:8px 0 0}
         </div>
         <a href="/simulator/" target="_blank" rel="noopener"><button type="button">Открыть во весь экран</button></a>
       </div>
-      <iframe id="simFrame" title="KeyPet 3D Simulator" style="width:100%;height:76vh;min-height:620px;border:1px solid var(--line);border-radius:16px;background:#131417;"></iframe>
+      <iframe id="simFrame" title="KeyPet 3D Simulator" style="width:100%;height:76vh;min-height:620px;border:1px solid var(--line);border-radius:16px;background:#000000;"></iframe>
     </section>
 
     <section data-tab="settings">
@@ -228,7 +228,7 @@ details p{margin:8px 0 0}
           <div><label for="bright">Яркость</label>
             <div class="range"><input type="range" id="bright" min="10" max="100" step="5" value="80"><output id="brightOut">80%</output></div></div>
           <div><label for="theme">Оформление</label>
-            <select id="theme"><option value="1">Приборка — строгое, с оранжевым</option><option value="3">Диагностика — ретро-терминал</option></select></div>
+            <select id="theme"><option value="1">Приборка — строгое, с оранжевым</option><option value="3">Диагностика — ретро-терминал</option><option value="4">Nothing OS — матрица точек</option></select></div>
         </div>
 
         <div class="card">
@@ -252,11 +252,9 @@ details p{margin:8px 0 0}
                   <label for="eyeShapeSelect">Форма глаз</label>
                   <select id="eyeShapeSelect">
                     <option value="default">Обычные (Пип)</option>
-                    <option value="hearts">Сердечки</option>
+                    <option value="retro">Точки</option>
                     <option value="stars">Звёздочки</option>
-                    <option value="retro">Ретро-точки</option>
                     <option value="cat">Кошачьи</option>
-                    <option value="arcs">Счастливые дуги</option>
                   </select>
                 </div>
                 <div>
@@ -279,6 +277,86 @@ details p{margin:8px 0 0}
             </div>
             <div class="preview" style="padding:0;background:#000" aria-label="Предпросмотр глаз Пипа">
               <canvas id="eyePreview" width="150" height="150" style="width:100%;height:100%;display:block;border-radius:50%"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card wide">
+          <h3>Редактор приложения «Часы»</h3>
+          <div class="badge">
+            <div>
+              <div class="fields">
+                <div>
+                  <label for="clockTzSelect">Часовой пояс</label>
+                  <select id="clockTzSelect">
+                    <option value="auto">Авто (время устройства)</option>
+                    <option value="-720">UTC-12:00</option>
+                    <option value="-600">UTC-10:00 (Гонолулу)</option>
+                    <option value="-540">UTC-09:00 (Анкоридж)</option>
+                    <option value="-480">UTC-08:00 (Лос-Анджелес)</option>
+                    <option value="-420">UTC-07:00 (Денвер)</option>
+                    <option value="-360">UTC-06:00 (Чикаго / Мехико)</option>
+                    <option value="-300">UTC-05:00 (Нью-Йорк / Торонто)</option>
+                    <option value="-240">UTC-04:00 (Сантьяго)</option>
+                    <option value="-180">UTC-03:00 (Буэнос-Айрес)</option>
+                    <option value="0">UTC+00:00 (Лондон / Лиссабон)</option>
+                    <option value="60">UTC+01:00 (Берлин / Париж)</option>
+                    <option value="120">UTC+02:00 (Калининград / Киев)</option>
+                    <option value="180">UTC+03:00 (Москва / Минск / Стамбул)</option>
+                    <option value="210">UTC+03:30 (Тегеран)</option>
+                    <option value="240">UTC+04:00 (Самара / Дубай / Баку)</option>
+                    <option value="300">UTC+05:00 (Екатеринбург / Ташкент)</option>
+                    <option value="330">UTC+05:30 (Дели / Мумбаи)</option>
+                    <option value="360">UTC+06:00 (Алматы / Омск)</option>
+                    <option value="420">UTC+07:00 (Новосибирск / Бангкок)</option>
+                    <option value="480">UTC+08:00 (Иркутск / Пекин / Сингапур)</option>
+                    <option value="540">UTC+09:00 (Якутск / Токио / Сеул)</option>
+                    <option value="570">UTC+09:30 (Аделаида)</option>
+                    <option value="600">UTC+10:00 (Владивосток / Сидней)</option>
+                    <option value="660">UTC+11:00 (Магадан)</option>
+                    <option value="720">UTC+12:00 (Камчатка / Окленд)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="clockStyleSelect">Циферблат</label>
+                  <select id="clockStyleSelect">
+                    <option value="digital">Цифровые (крупные)</option>
+                    <option value="compact">Компактные (кольцо)</option>
+                    <option value="analog">Аналоговые (стрелки)</option>
+                    <option value="minimal">Минимализм</option>
+                  </select>
+                </div>
+              </div>
+              <div class="fields" style="margin-top:12px">
+                <div>
+                  <label for="clock24hSelect">Формат времени</label>
+                  <select id="clock24hSelect">
+                    <option value="1">24 часа (14:30)</option>
+                    <option value="0">12 часов (2:30 PM)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="clockColorInput">Цвет циферблата</label>
+                  <div class="row" style="gap:8px;min-height:44px">
+                    <div id="clockColorSwatches" class="row" style="gap:6px"></div>
+                    <input type="color" id="clockColorInput" value="#ffffff" style="width:42px;height:36px;padding:2px;background:#0d0d0f;border:1px solid var(--line);border-radius:8px;cursor:pointer;">
+                  </div>
+                </div>
+              </div>
+              <div class="toggles" style="margin-top:12px">
+                <div class="toggle"><div>Батарея (%)<small>индикатор заряда в приложении «Часы»</small></div>
+                  <label class="switch"><input type="checkbox" id="clockShowBat" checked aria-label="Показывать батарею в часах"><span></span></label></div>
+                <div class="toggle"><div>Секунды<small>показывать секунды на циферблате</small></div>
+                  <label class="switch"><input type="checkbox" id="clockShowSec" aria-label="Показывать секунды"><span></span></label></div>
+                <div class="toggle"><div>Дата и день<small>подпись даты под временем</small></div>
+                  <label class="switch"><input type="checkbox" id="clockShowDate" checked aria-label="Показывать дату"><span></span></label></div>
+                <div class="toggle"><div>Шагомер<small>количество шагов на циферблате</small></div>
+                  <label class="switch"><input type="checkbox" id="clockShowSteps" checked aria-label="Показывать шагомер в часах"><span></span></label></div>
+              </div>
+              <p class="muted" style="margin-top:10px">Настройки часов и часовой пояс сразу применяются в симуляторе и сохраняются в браузере.</p>
+            </div>
+            <div class="preview" style="padding:0;background:#000" aria-label="Предпросмотр приложения Часы">
+              <canvas id="clockPreview" width="150" height="150" style="width:100%;height:100%;display:block;border-radius:50%"></canvas>
             </div>
           </div>
         </div>
@@ -370,6 +448,15 @@ function onLine(l) {
     const s = JSON.parse(l.slice(3));
     $('mood').textContent = s.m;
     $('bat').textContent = s.bat >= 0 ? `${s.bat}%${s.ch ? ' · заряжается' : ''}` : '—';
+    if (s.bat >= 0) {
+      siteBat = { level: Math.max(0, Math.min(100, Math.round(s.bat))), charging: !!s.ch, fromDevice: true };
+      postToSim({ type: 'pip-battery', level: siteBat.level, charging: siteBat.charging });
+      if (typeof drawClockPreview === 'function') drawClockPreview();
+    }
+    if (typeof s.steps === 'number' && Number.isFinite(s.steps)) {
+      siteSteps = Math.max(0, Math.round(s.steps));
+      if (typeof drawClockPreview === 'function') drawClockPreview();
+    }
   } else if (l.startsWith('@C ')) { cfg = JSON.parse(l.slice(3)); fill(); }
   else if (l.startsWith('@B ') && batRows) {
     if (l === '@B end') {
@@ -485,7 +572,7 @@ function readLocalSettings() {
     }
   } catch {}
   return {
-    theme: [1, 3].includes(num('keypet.theme', 1)) ? num('keypet.theme', 1) : 1,
+    theme: [1, 3, 4].includes(num('keypet.theme', 1)) ? num('keypet.theme', 1) : 1,
     power: [15, 30, 60, 120, 300, 0].includes(num('keypet.power', 30)) ? num('keypet.power', 30) : 30,
     bright: Math.max(10, Math.min(100, num('keypet.bright', 80))),
     eco: localStorage.getItem('keypet.eco') === '1',
@@ -507,7 +594,8 @@ function collectFeatsFromUi() {
   return out;
 }
 function syncAllOsSettingsToSim(saveLocal = true) {
-  const theme = +$('theme').value === 3 ? 3 : 1;
+  const tv = Number($('theme').value);
+  const theme = [1, 3, 4].includes(tv) ? tv : 1;
   const power = Number($('power').value);
   const bright = Math.max(10, Math.min(100, Number($('bright').value) || 80));
   const eco = !!$('eco').checked;
@@ -600,7 +688,9 @@ $('feats').onchange = e => { syncAllOsSettingsToSim(true); send(`feat ${e.target
 
 /* ---------- Eye customization (synced with 3D simulator) ---------- */
 const EYE_PRESETS = ['#ffffff', '#6ee7d2', '#ff5a1f', '#ff5f87', '#ffd60a', '#34c759', '#bf5af2'];
-let curEyeShape = localStorage.getItem('keypet.eyeShape') || 'default';
+const VALID_EYE_SHAPES = new Set(['default', 'retro', 'stars', 'cat']);
+const normalizeEyeShape = s => VALID_EYE_SHAPES.has(s) ? s : 'default';
+let curEyeShape = normalizeEyeShape(localStorage.getItem('keypet.eyeShape') || 'default');
 let curEyeColor = localStorage.getItem('keypet.eyeColor') || '#ffffff';
 let curMoodIntervalSec = Math.max(1, Math.min(30, Number(localStorage.getItem('keypet.moodIntervalSec')) || 5));
 let curLookIntervalSec = Math.max(1, Math.min(30, Number(localStorage.getItem('keypet.lookIntervalSec')) || 2));
@@ -617,18 +707,18 @@ function drawEyePreview() {
   ctx.fillStyle = curEyeColor;
   ctx.strokeStyle = curEyeColor;
 
+  if (curEyeShape === 'retro') {
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let y = 5; y < H; y += 5) {
+      for (let x = 5; x < W; x += 5) {
+        ctx.beginPath(); ctx.arc(x, y, 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
   const drawOne = (ex, isRight) => {
     const ey = H / 2;
-    if (curEyeShape === 'hearts') {
-      ctx.save(); ctx.translate(ex, ey); ctx.scale(0.54, 0.54);
-      ctx.beginPath();
-      ctx.moveTo(0, 28);
-      ctx.bezierCurveTo(-40, 4, -40, -30, -15, -30);
-      ctx.bezierCurveTo(-2, -30, 0, -14, 0, -14);
-      ctx.bezierCurveTo(0, -14, 2, -30, 15, -30);
-      ctx.bezierCurveTo(40, -30, 40, 4, 0, 28);
-      ctx.fill(); ctx.restore();
-    } else if (curEyeShape === 'stars') {
+    if (curEyeShape === 'stars') {
       ctx.save(); ctx.translate(ex, ey);
       ctx.beginPath();
       for (let i = 0; i < 10; i++) {
@@ -639,21 +729,19 @@ function drawEyePreview() {
       }
       ctx.closePath(); ctx.fill(); ctx.restore();
     } else if (curEyeShape === 'retro') {
-      const N = 11, cell = 3.2, gap = 0.8, step = cell + gap;
-      const sx = ex - (N * step - gap) / 2, sy = ey - (N * step - gap) / 2;
-      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-        const dx = c - 5, dy = r - 5;
-        if (dx * dx + dy * dy > 29) continue;
-        ctx.fillStyle = curEyeColor;
-        ctx.beginPath(); ctx.roundRect(sx + c * step, sy + r * step, cell, cell, 1); ctx.fill();
+      const step = 5, sx = Math.round((ex - 20) / step) * step, sy = Math.round((ey - 22) / step) * step;
+      for (let y = sy; y <= sy + 44; y += step) {
+        for (let x = sx; x <= sx + 40; x += step) {
+          const dx = (x - ex) / 19, dy = (y - ey) / 21;
+          if (dx * dx + dy * dy > 1) continue;
+          ctx.fillStyle = curEyeColor;
+          ctx.beginPath(); ctx.arc(x, y, 1.85, 0, Math.PI * 2); ctx.fill();
+        }
       }
     } else if (curEyeShape === 'cat') {
       ctx.save(); ctx.translate(ex, ey); ctx.rotate(isRight ? -0.18 : 0.18);
       ctx.beginPath(); ctx.ellipse(0, 0, 18, 22, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-    } else if (curEyeShape === 'arcs') {
-      ctx.lineWidth = 5.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(ex, ey + 8, 16, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.ellipse(ex, ey, 19, 21, 0, 0, Math.PI * 2); ctx.fill();
     }
@@ -663,6 +751,7 @@ function drawEyePreview() {
 }
 
 function applyEyeStyle(shape, color, broadcast = true) {
+  shape = normalizeEyeShape(shape);
   curEyeShape = shape;
   curEyeColor = color;
   localStorage.setItem('keypet.eyeShape', shape);
@@ -724,7 +813,7 @@ $('moodRandomBtn').onclick = () => applyMoodRandom(!curMoodRandom);
 $('lookRandomBtn').onclick = () => applyLookRandom(!curLookRandom);
 function handleIncomingOsSettings(d) {
   if (!d || typeof d !== 'object') return;
-  if (d.theme === 1 || d.theme === 3) {
+  if (d.theme === 1 || d.theme === 3 || d.theme === 4) {
     $('theme').value = String(d.theme);
     localStorage.setItem('keypet.theme', String(d.theme));
     send('theme ' + d.theme);
@@ -761,6 +850,291 @@ function handleIncomingOsSettings(d) {
     localStorage.setItem('keypet.feats', JSON.stringify(collectFeatsFromUi()));
   }
 }
+/* ---------- Clock app editor (synced with 3D simulator) ---------- */
+let siteBat = { level: 86, charging: false, fromDevice: false };
+let siteSteps = Math.max(0, Math.round(Number(localStorage.getItem('keypet.simSteps')) || 0));
+if (navigator.getBattery) {
+  navigator.getBattery().then(b => {
+    const syncB = () => {
+      if (siteBat.fromDevice) return;
+      siteBat.level = Math.max(0, Math.min(100, Math.round(b.level * 100)));
+      siteBat.charging = !!b.charging;
+      drawClockPreview();
+    };
+    syncB();
+    b.addEventListener('levelchange', syncB);
+    b.addEventListener('chargingchange', syncB);
+  }).catch(() => {});
+}
+
+const CLOCK_PRESETS = ['#ffffff', '#ff5a1f', '#6ee7d2', '#ff5f87', '#ffd60a', '#34c759', '#bf5af2'];
+function readClockCfg() {
+  const tzRaw = localStorage.getItem('keypet.clockTz');
+  const styleRaw = localStorage.getItem('keypet.clockStyle');
+  const colorRaw = localStorage.getItem('keypet.clockColor');
+  return {
+    tz: tzRaw !== null && (tzRaw === 'auto' || Number.isFinite(Number(tzRaw))) ? tzRaw : 'auto',
+    style: ['digital', 'compact', 'analog', 'minimal'].includes(styleRaw) ? styleRaw : 'digital',
+    color: /^#[0-9a-f]{6}$/i.test(colorRaw || '') ? colorRaw : '#ffffff',
+    h24: localStorage.getItem('keypet.clock24h') !== '0',
+    showSec: localStorage.getItem('keypet.clockShowSec') === '1',
+    showDate: localStorage.getItem('keypet.clockShowDate') !== '0',
+    showBat: localStorage.getItem('keypet.clockShowBat') !== '0',
+    showSteps: localStorage.getItem('keypet.clockShowSteps') !== '0'
+  };
+}
+let curClockCfg = readClockCfg();
+
+function getClockTimeParts(baseMs, cfg) {
+  let h24, m, s, dateStr, tzLabel;
+  if (cfg.tz !== 'auto' && Number.isFinite(Number(cfg.tz))) {
+    const tzMin = Number(cfg.tz);
+    const d = new Date(baseMs + tzMin * 60000);
+    h24 = d.getUTCHours();
+    m = d.getUTCMinutes();
+    s = d.getUTCSeconds();
+    dateStr = d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const absM = Math.abs(tzMin);
+    tzLabel = tzMin === 0 ? 'UTC' : `UTC${tzMin > 0 ? '+' : '-'}${Math.floor(absM / 60)}${absM % 60 ? ':' + String(absM % 60).padStart(2, '0') : ''}`;
+  } else {
+    const d = new Date(baseMs);
+    h24 = d.getHours();
+    m = d.getMinutes();
+    s = d.getSeconds();
+    dateStr = d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+    tzLabel = '';
+  }
+  const ampm = cfg.h24 ? '' : (h24 >= 12 ? 'PM' : 'AM');
+  const hDisp = cfg.h24 ? h24 : ((h24 % 12) || 12);
+  return {
+    h24, m, s,
+    hh: String(hDisp).padStart(2, '0'),
+    mm: String(m).padStart(2, '0'),
+    ss: String(s).padStart(2, '0'),
+    ampm, dateStr, tzLabel
+  };
+}
+
+function drawClockPreview() {
+  const canvas = $('clockPreview');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  const cfg = curClockCfg;
+  const p = getClockTimeParts(Date.now(), cfg);
+  const col = cfg.color || '#ffffff';
+  const themeVal = Number($('theme')?.value);
+  const acc = themeVal === 3 ? '#34c759' : '#ff5a1f';
+  if (themeVal === 4) {
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let y = 6; y < H; y += 7) {
+      for (let x = 6; x < W; x += 7) {
+        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > 70 * 70) continue;
+        ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  const pct = siteBat.level;
+  const batCol = pct > 10 ? acc : '#ff453a';
+
+  const drawBatMini = (bx, by) => {
+    if (!cfg.showBat) return;
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = 'rgba(255,90,31,0.45)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.roundRect(bx - 22, by - 7, 44, 14, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = acc; ctx.lineWidth = 1;
+    ctx.strokeRect(bx - 16, by - 3.5, 11, 7);
+    ctx.fillStyle = batCol;
+    ctx.fillRect(bx - 14.5, by - 2, Math.max(1.5, 8 * (pct / 100)), 4);
+    ctx.fillStyle = '#efede8';
+    ctx.font = '600 8.5px "IBM Plex Mono",monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(pct + '%', bx - 2, by + 0.5);
+  };
+
+  const drawStepsMini = (sx, sy) => {
+    if (!cfg.showSteps) return;
+    const label = String(siteSteps);
+    ctx.save();
+    const w = Math.max(44, 24 + label.length * 5.2);
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = 'rgba(255,90,31,0.45)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.roundRect(sx - w / 2, sy - 7, w, 14, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = acc;
+    ctx.beginPath(); ctx.ellipse(sx - w / 2 + 10, sy - 1.5, 2, 3, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx - w / 2 + 15, sy + 1.5, 2, 3, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#efede8';
+    ctx.font = '600 8.5px "IBM Plex Mono",monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, sx - w / 2 + 20, sy + 0.5);
+    ctx.restore();
+  };
+
+  const NDOT_5X7 = {
+    '0': ['01110','10001','10011','10101','11001','10001','01110'],
+    '1': ['00100','01100','00100','00100','00100','00100','01110'],
+    '2': ['01110','10001','00001','00110','01000','10000','11111'],
+    '3': ['01110','10001','00001','00110','00001','10001','01110'],
+    '4': ['00010','00110','01010','10010','11111','00010','00010'],
+    '5': ['11111','10000','11110','00001','00001','10001','01110'],
+    '6': ['00110','01000','10000','11110','10001','10001','01110'],
+    '7': ['11111','00001','00010','00100','01000','01000','01000'],
+    '8': ['01110','10001','10001','01110','10001','10001','01110'],
+    '9': ['01110','10001','10001','01111','00001','00010','01100'],
+    ':': ['000','010','010','000','010','010','000']
+  };
+  const drawMiniDotText = (str, tx, ty, pitch, dotR) => {
+    const gs = [...str].map(ch => ({ ch, rows: NDOT_5X7[ch] || NDOT_5X7['0'] }));
+    const gap = Math.round(pitch * 1.15);
+    let tw = 0;
+    for (let i = 0; i < gs.length; i++) tw += gs[i].rows[0].length * pitch + (i < gs.length - 1 ? gap : 0);
+    let x0 = tx - tw / 2;
+    const y0 = ty - (7 * pitch) / 2 + pitch / 2;
+    for (const g of gs) {
+      const cols = g.rows[0].length;
+      ctx.fillStyle = g.ch === ':' ? acc : col;
+      for (let r = 0; r < 7; r++) for (let c = 0; c < cols; c++) {
+        if (g.rows[r][c] !== '1') continue;
+        ctx.beginPath(); ctx.arc(x0 + (c + 0.5) * pitch, y0 + r * pitch, dotR, 0, Math.PI * 2); ctx.fill();
+      }
+      x0 += cols * pitch + gap;
+    }
+  };
+
+  if (cfg.style === 'analog') {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      const major = i % 3 === 0;
+      if (themeVal === 4) {
+        ctx.fillStyle = major ? acc : 'rgba(255,255,255,0.42)';
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 63, cy + Math.sin(a) * 63, major ? 2.1 : 1.1, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = major ? col : 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = major ? 2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * (major ? 59 : 62), cy + Math.sin(a) * (major ? 59 : 62));
+        ctx.lineTo(cx + Math.cos(a) * 67, cy + Math.sin(a) * 67);
+        ctx.stroke();
+      }
+    }
+    drawBatMini(cx, cfg.showSteps ? cy + 23 : cy + 28);
+    drawStepsMini(cx, cfg.showBat ? cy + 41 : cy + 28);
+    if (cfg.showDate) {
+      ctx.fillStyle = '#8e8e93'; ctx.font = '500 8.5px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(p.dateStr, cx, cy - 26);
+    }
+    const ha = ((p.h24 % 12) + p.m / 60) / 12 * Math.PI * 2 - Math.PI / 2;
+    const ma = (p.m + p.s / 60) / 60 * Math.PI * 2 - Math.PI / 2;
+    const sa = (p.s / 60) * Math.PI * 2 - Math.PI / 2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = col; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ha) * 32, cy + Math.sin(ha) * 32); ctx.stroke();
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ma) * 48, cy + Math.sin(ma) * 48); ctx.stroke();
+    if (cfg.showSec) {
+      ctx.strokeStyle = acc; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(sa) * 54, cy + Math.sin(sa) * 54); ctx.stroke();
+    }
+    ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(cx, cy, 3.2, 0, Math.PI * 2); ctx.fill();
+  } else {
+    if (cfg.style === 'compact') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 66, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = acc; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, 66, -Math.PI / 2, -Math.PI / 2 + (p.s / 60) * Math.PI * 2); ctx.stroke();
+    }
+    drawBatMini(cx, 26);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const timeStr = cfg.showSec ? `${p.hh}:${p.mm}:${p.ss}` : `${p.hh}:${p.mm}`;
+    const ty = cfg.showSteps ? cy - 5 : cy - 2;
+    if (themeVal === 4) {
+      drawMiniDotText(timeStr, cx, ty, cfg.showSec ? 2.4 : 3.6, cfg.showSec ? 0.9 : 1.35);
+    } else {
+      ctx.fillStyle = col;
+      ctx.font = cfg.style === 'minimal'
+        ? `400 ${cfg.showSec ? 21 : 27}px sans-serif`
+        : `700 ${cfg.showSec ? 20 : 28}px sans-serif`;
+      ctx.fillText(timeStr, cx, ty);
+    }
+    if (p.ampm) {
+      ctx.fillStyle = acc; ctx.font = '700 8.5px "IBM Plex Mono",monospace';
+      ctx.fillText(p.ampm, cx, cfg.showSteps ? cy + 13 : cy + 17);
+    }
+    if (cfg.showDate) {
+      ctx.fillStyle = '#8e8e93'; ctx.font = '500 9px sans-serif';
+      ctx.fillText(p.dateStr, cx, cy + (p.ampm ? (cfg.showSteps ? 25 : 30) : (cfg.showSteps ? 19 : 22)));
+    }
+    if (p.tzLabel) {
+      ctx.fillStyle = acc; ctx.font = '600 8px "IBM Plex Mono",monospace';
+      ctx.fillText(p.tzLabel, cx, 42);
+    }
+    drawStepsMini(cx, 121);
+  }
+}
+
+function applyClockCfg(next, broadcast = true) {
+  curClockCfg = {
+    tz: next.tz !== undefined ? String(next.tz) : curClockCfg.tz,
+    style: ['digital', 'compact', 'analog', 'minimal'].includes(next.style) ? next.style : curClockCfg.style,
+    color: /^#[0-9a-f]{6}$/i.test(next.color || '') ? next.color : curClockCfg.color,
+    h24: next.h24 !== undefined ? !!next.h24 : curClockCfg.h24,
+    showSec: next.showSec !== undefined ? !!next.showSec : curClockCfg.showSec,
+    showDate: next.showDate !== undefined ? !!next.showDate : curClockCfg.showDate,
+    showBat: next.showBat !== undefined ? !!next.showBat : curClockCfg.showBat,
+    showSteps: next.showSteps !== undefined ? !!next.showSteps : curClockCfg.showSteps
+  };
+  localStorage.setItem('keypet.clockTz', curClockCfg.tz);
+  localStorage.setItem('keypet.clockStyle', curClockCfg.style);
+  localStorage.setItem('keypet.clockColor', curClockCfg.color);
+  localStorage.setItem('keypet.clock24h', curClockCfg.h24 ? '1' : '0');
+  localStorage.setItem('keypet.clockShowSec', curClockCfg.showSec ? '1' : '0');
+  localStorage.setItem('keypet.clockShowDate', curClockCfg.showDate ? '1' : '0');
+  localStorage.setItem('keypet.clockShowBat', curClockCfg.showBat ? '1' : '0');
+  localStorage.setItem('keypet.clockShowSteps', curClockCfg.showSteps ? '1' : '0');
+
+  if ($('clockTzSelect')) {
+    const hasOpt = [...$('clockTzSelect').options].some(o => o.value === curClockCfg.tz);
+    $('clockTzSelect').value = hasOpt ? curClockCfg.tz : 'auto';
+  }
+  if ($('clockStyleSelect')) $('clockStyleSelect').value = curClockCfg.style;
+  if ($('clock24hSelect')) $('clock24hSelect').value = curClockCfg.h24 ? '1' : '0';
+  if ($('clockColorInput')) $('clockColorInput').value = curClockCfg.color;
+  if ($('clockColorSwatches')) {
+    [...$('clockColorSwatches').children].forEach(b => {
+      b.style.outline = b.dataset.color.toLowerCase() === curClockCfg.color.toLowerCase() ? '2px solid #fff' : 'none';
+      b.style.outlineOffset = '2px';
+    });
+  }
+  if ($('clockShowBat')) $('clockShowBat').checked = curClockCfg.showBat;
+  if ($('clockShowSec')) $('clockShowSec').checked = curClockCfg.showSec;
+  if ($('clockShowDate')) $('clockShowDate').checked = curClockCfg.showDate;
+  if ($('clockShowSteps')) $('clockShowSteps').checked = curClockCfg.showSteps;
+  drawClockPreview();
+  if (broadcast) postToSim({ type: 'pip-clock', ...curClockCfg });
+}
+
+CLOCK_PRESETS.forEach(hex => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.color = hex;
+  b.title = hex;
+  b.style.cssText = `width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;background:${hex};border:1px solid var(--line);`;
+  b.onclick = () => applyClockCfg({ color: hex });
+  $('clockColorSwatches').append(b);
+});
+$('clockTzSelect').onchange = e => applyClockCfg({ tz: e.target.value });
+$('clockStyleSelect').onchange = e => applyClockCfg({ style: e.target.value });
+$('clock24hSelect').onchange = e => applyClockCfg({ h24: e.target.value === '1' });
+$('clockColorInput').oninput = e => applyClockCfg({ color: e.target.value });
+$('clockShowBat').onchange = e => applyClockCfg({ showBat: e.target.checked });
+$('clockShowSec').onchange = e => applyClockCfg({ showSec: e.target.checked });
+$('clockShowDate').onchange = e => applyClockCfg({ showDate: e.target.checked });
+$('clockShowSteps').onchange = e => applyClockCfg({ showSteps: e.target.checked });
+setInterval(drawClockPreview, 1000);
+
 addEventListener('message', e => {
   const d = e.data;
   if (!d || typeof d !== 'object') return;
@@ -770,6 +1144,12 @@ addEventListener('message', e => {
     if (d.lookIntervalSec != null) applyLookInterval(d.lookIntervalSec, false);
     if (d.moodRandom != null) applyMoodRandom(d.moodRandom, false);
     if (d.lookRandom != null) applyLookRandom(d.lookRandom, false);
+    if (d.clockCfg) applyClockCfg(d.clockCfg, false);
+    if (typeof d.steps === 'number' && Number.isFinite(d.steps)) {
+      siteSteps = Math.max(0, Math.round(d.steps));
+      localStorage.setItem('keypet.simSteps', String(siteSteps));
+      drawClockPreview();
+    }
     handleIncomingOsSettings(d);
   }
 });
@@ -781,6 +1161,13 @@ addEventListener('storage', e => {
   if (e.key === 'keypet.moodRandom') applyMoodRandom(e.newValue === '1', false);
   if (e.key === 'keypet.lookRandom') applyLookRandom(e.newValue === '1', false);
   if (e.key === 'keypet.badgeFirst' || e.key === 'keypet.badgeLast' || e.key === 'keypet.badgeOrg') readBadgeLocal();
+  if (e.key === 'keypet.simSteps' && e.newValue !== null) {
+    siteSteps = Math.max(0, Math.round(Number(e.newValue) || 0));
+    drawClockPreview();
+  }
+  if (['keypet.clockTz', 'keypet.clockStyle', 'keypet.clockColor', 'keypet.clock24h', 'keypet.clockShowSec', 'keypet.clockShowDate', 'keypet.clockShowBat', 'keypet.clockShowSteps'].includes(e.key)) {
+    applyClockCfg(readClockCfg(), false);
+  }
   if (['keypet.theme', 'keypet.power', 'keypet.bright', 'keypet.eco', 'keypet.privacy', 'keypet.qrLinks', 'keypet.feats'].includes(e.key)) {
     applyLocalSettingsToUi();
   }
@@ -788,12 +1175,15 @@ addEventListener('storage', e => {
 applyEyeStyle(curEyeShape, curEyeColor);
 applyMoodInterval(curMoodIntervalSec);
 applyLookInterval(curLookIntervalSec);
+applyClockCfg(curClockCfg);
 
 /* ---------- tabs ---------- */
 $('simFrame').addEventListener('load', () => {
   applyEyeStyle(curEyeShape, curEyeColor);
   applyMoodInterval(curMoodIntervalSec);
   applyLookInterval(curLookIntervalSec);
+  applyClockCfg(curClockCfg);
+  if (siteBat.fromDevice) postToSim({ type: 'pip-battery', level: siteBat.level, charging: siteBat.charging });
   syncBadgeToSim(false);
   syncAllOsSettingsToSim(false);
 });
@@ -805,6 +1195,7 @@ $('tabs').onclick = e => {
   if (t === 'sim') {
     if (!$('simFrame').src) $('simFrame').src = '/simulator/';
     else {
+      applyClockCfg(curClockCfg);
       syncBadgeToSim(false);
       syncAllOsSettingsToSim(false);
     }
